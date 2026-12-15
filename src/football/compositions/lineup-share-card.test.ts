@@ -17,7 +17,11 @@ const players = Array.from({ length: 11 }, (_, i) => ({
 
 const html = (props: Partial<Parameters<typeof LineupShareCard>[0]> = {}) =>
   renderToStaticMarkup(
-    createElement(LineupShareCard, { title: "Xabi's Chelsea", players, ...props })
+    createElement(LineupShareCard, {
+      title: "Xabi's Chelsea",
+      players,
+      ...props,
+    })
   );
 
 describe('LineupShareCard', () => {
@@ -60,5 +64,17 @@ describe('LineupShareCard', () => {
       const column = 11 * L.nameSize + 10 * L.rowGap;
       expect(column).toBeLessThanOrEqual(L.height - L.titleSize);
     }
+  });
+
+  it('keeps a long title inside the card at every ratio', () => {
+    const title = "Arne Slot's Liverpool, title run 2026/27 and the long way round";
+    for (const ratio of LINEUP_SHARE_RATIOS) {
+      const L = lineupShareLayout(ratio, 11, title);
+      expect(L.titleLeft + L.titleMaxWidth).toBeLessThanOrEqual(L.width - L.margin + 0.001);
+      expect(L.titleSize).toBeLessThanOrEqual(lineupShareLayout(ratio, 11, '').titleSize);
+      expect(html({ ratio, title })).toContain('white-space:nowrap');
+    }
+    const short = lineupShareLayout('2:3', 11, 'Short');
+    expect(short.titleSize).toBe(lineupShareLayout('2:3', 11, '').titleSize);
   });
 });

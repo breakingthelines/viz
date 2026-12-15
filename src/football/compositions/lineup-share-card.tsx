@@ -28,25 +28,39 @@ export const LINEUP_SHARE_CARD_SIZE: Record<LineupShareRatio, { width: number; h
 
 /** Gab's ratio menu (Figma 3413:26698) names each ratio. */
 export const LINEUP_SHARE_RATIO_LABELS: Record<LineupShareRatio, string> = {
-  '2:3': 'Portrait',
-  '3:2': 'Landscape',
+  '2:3': 'Tall',
+  '3:2': 'Wide',
   '1:1': 'Square',
-  '9:16': 'Story',
+  '9:16': 'Vertical',
   '16:9': 'Widescreen',
 };
+
+/** Average glyph width of the semibold title at -0.08em tracking, in em. */
+const TITLE_EM_PER_CHAR = 0.5;
+
+function fitTitleSize(title: string, maxWidth: number, size: number): number {
+  const natural = title.length * TITLE_EM_PER_CHAR * size;
+  if (natural <= maxWidth || title.length === 0) return size;
+  return Math.max(size * 0.45, maxWidth / (title.length * TITLE_EM_PER_CHAR));
+}
 
 /**
  * Geometry of one ratio, in px at its export size. The Figma frame
  * (3478:10945) is 1000x1200 and every number below is that frame's, scaled by
  * `k` (the short side over 1000) so type keeps its proportion on every ratio.
  */
-export function lineupShareLayout(ratio: LineupShareRatio, playerCount = 11) {
+export function lineupShareLayout(ratio: LineupShareRatio, playerCount = 11, title = '') {
   const { width, height } = LINEUP_SHARE_CARD_SIZE[ratio];
   const k = Math.min(width, height) / 1000;
   const landscape = width > height;
   const margin = 24 * k;
   const logoWidth = 220 * k;
-  const titleSize = 121.662 * k * (landscape ? 0.8 : 1);
+  const baseTitleSize = 121.662 * k * (landscape ? 0.8 : 1);
+  // The title box runs from its left edge to the right margin. A long title
+  // shrinks (down to 45%) so it reads whole; below that it ends in an ellipsis.
+  const titleLeft = landscape ? margin * 2.5 : width * 0.247;
+  const titleMaxWidth = landscape ? width * 0.55 : width - titleLeft - margin;
+  const titleSize = fitTitleSize(title, titleMaxWidth, baseTitleSize);
   // The XI column sits right, centred vertically, 24 gap between 44px names.
   const rows = Math.max(1, playerCount);
   const rowGap = 24 * k;
@@ -66,6 +80,8 @@ export function lineupShareLayout(ratio: LineupShareRatio, playerCount = 11) {
     margin,
     logoWidth,
     titleSize,
+    titleLeft,
+    titleMaxWidth,
     nameSize: nameSize * fit,
     numberSize: 20 * k * fit,
     rowGap: rowGap * fit,
@@ -116,10 +132,14 @@ export function LineupShareCard({
   heroFocalPoint,
   className,
 }: LineupShareCardProps) {
-  const L = lineupShareLayout(ratio, players.length);
+  const L = lineupShareLayout(ratio, players.length, title);
   const x = Math.min(1, Math.max(0, finite(heroFocalPoint?.x ?? 0.5))) * 100;
   const y = Math.min(1, Math.max(0, finite(heroFocalPoint?.y ?? 0.5))) * 100;
-  const base: CSSProperties = { fontWeight: SEMIBOLD, color: 'white', whiteSpace: 'nowrap' };
+  const base: CSSProperties = {
+    fontWeight: SEMIBOLD,
+    color: 'white',
+    whiteSpace: 'nowrap',
+  };
   const showEdge = Boolean(competition && season);
   return (
     <div
@@ -246,7 +266,11 @@ export function LineupShareCard({
             {p.shirtNumber !== undefined && (
               <span
                 data-slot="share-number"
-                style={{ fontSize: L.numberSize, color: numberColor, letterSpacing: '-0.03em' }}
+                style={{
+                  fontSize: L.numberSize,
+                  color: numberColor,
+                  letterSpacing: '-0.03em',
+                }}
               >
                 {p.shirtNumber}
               </span>
@@ -270,9 +294,10 @@ export function LineupShareCard({
         style={{
           ...base,
           position: 'absolute',
-          left: L.landscape ? L.margin * 2.5 : L.width * 0.247,
+          left: L.titleLeft,
           bottom: L.margin,
-          maxWidth: L.landscape ? L.width * 0.55 : L.width - L.margin * 2,
+          maxWidth: L.titleMaxWidth,
+          whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           fontSize: L.titleSize,
