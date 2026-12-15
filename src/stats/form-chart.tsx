@@ -414,6 +414,7 @@ export function FormChart({
             label="Average rating"
             value={stats.averageRating.toFixed(2)}
             boxed={colourMode === 'band'}
+            fill={colourMode === 'band' ? ratingBandColour(stats.averageRating) : undefined}
           />
           <Stat label="Goals" value={stats.goals} boxed={colourMode === 'band'} />
           <Stat label="Assists" value={stats.assists} boxed={colourMode === 'band'} />
@@ -523,19 +524,26 @@ function Stat({
   label,
   value,
   boxed = false,
+  fill,
 }: {
   label: string;
   value: string | number;
   boxed?: boolean;
+  /** The box's colour (the rating band), white digits on it. Default grey. */
+  fill?: string;
 }) {
   if (boxed) {
     // Gab's summary figures (3808:9476): a filled box, label over value.
     return (
       <span
         data-slot="form-summary-box"
-        className="inline-flex flex-col gap-0.5 rounded-[6px] bg-[#1f1f1f] px-3 py-2"
+        className={cn(
+          'inline-flex flex-col gap-0.5 rounded-[6px] px-3 py-2',
+          fill ? '' : 'bg-[#1f1f1f]'
+        )}
+        style={fill ? { background: fill } : undefined}
       >
-        <span className="text-[12px] leading-4" style={{ color: MUTED }}>
+        <span className="text-[12px] leading-4" style={{ color: fill ? WHITE : MUTED }}>
           {label}
         </span>
         <span className="text-[16px] leading-5 font-bold tabular-nums" style={{ color: WHITE }}>
