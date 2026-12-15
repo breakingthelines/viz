@@ -59,6 +59,24 @@ export const Default: Story = {
   args: { items: ITEMS },
 };
 
+/** A hexagon stands in for the design system's `ArchetypeIcon`, which the app passes. */
+const HEX = (
+  <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden>
+    <path
+      d="M12 2L20.66 7V17L12 22L3.34 17V7Z"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/** Gab's rows (Figma 3808:9130): the badge sits left of each name. */
+export const WithIcons: Story = {
+  args: { items: ITEMS.map((i) => ({ ...i, icon: HEX })) },
+};
+
 export const Compact: Story = {
   args: { items: ITEMS.slice(0, 3), compact: true },
 };
