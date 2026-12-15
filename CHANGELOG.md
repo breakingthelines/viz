@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.0]
+
+### Added
+
+- `ArchetypeListItem.icon`: a badge drawn left of the name, as in Gab's Archetypes rows (Figma 3808:9130); the platform passes the design system's `ArchetypeIcon`. When any item has one, every row's name column widens by 30px (room for a 22px icon and an 8px gap) so the names stay aligned. Without icons the list renders exactly as before.
+
 ## [0.51.0]
 
 ### Added

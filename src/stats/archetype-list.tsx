@@ -1,4 +1,4 @@
-import { useId, useMemo, type CSSProperties } from 'react';
+import { useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { ramp } from '../brand/colour';
 import { formatPercentile } from './format';
 
@@ -43,6 +43,11 @@ export interface ArchetypeListItem {
    * archetype's fit (e.g. "Key passes, Assists"), read out for screen
    * readers; never shown as caption copy in the row itself (spec §4.5). */
   metricLabels: string;
+  /** A badge drawn left of the name, as in Gab's Archetypes rows (Figma
+   * 3808:9130), e.g. the design system's `ArchetypeIcon` at 22px. Decorative:
+   * the name beside it is the label. When any item has one, every row keeps
+   * the icon's column (30px) so the names stay aligned. */
+  icon?: ReactNode;
 }
 
 export interface ArchetypeListProps {
@@ -59,6 +64,9 @@ const WHITE = '#ffffff';
 const MUTED = '#a29e9e';
 const LINE = 'rgba(255, 255, 255, 0.08)';
 const TRACK = '#2b2b2b';
+/** Room for the icon (up to 22px, Gab's hexagon) and its 8px gap, added to
+ * the name column when icons show. */
+const ICON_COLUMN = 30;
 
 /** Value-state items sorted by percentile descending (nulls last), then
  * every pending/locked item appended at the bottom in the order given — the
@@ -82,11 +90,13 @@ interface RowProps {
   selected: boolean;
   compact: boolean;
   interactive: boolean;
+  /** Some row in the list has an icon, so every row keeps its column. */
+  iconColumn: boolean;
   onHover?: (id: string | null) => void;
   onToggle?: (id: string) => void;
 }
 
-function Row({ item, selected, compact, interactive, onHover, onToggle }: RowProps) {
+function Row({ item, selected, compact, interactive, iconColumn, onHover, onToggle }: RowProps) {
   const isEventOnly = item.state !== 'value';
   const percentile = item.percentile;
   const colour = ramp(percentile, 'subject');
@@ -94,22 +104,39 @@ function Row({ item, selected, compact, interactive, onHover, onToggle }: RowPro
 
   const gridStyle: CSSProperties = {
     display: 'grid',
-    gridTemplateColumns: compact ? '90px minmax(0, 1fr) 48px' : '110px minmax(0, 1fr) 56px',
+    gridTemplateColumns: `${(compact ? 90 : 110) + (iconColumn ? ICON_COLUMN : 0)}px minmax(0, 1fr) ${compact ? 48 : 56}px`,
     alignItems: 'center',
     gap: 14,
   };
 
+  const name = (
+    <span
+      style={{
+        fontSize: compact ? 13 : 14,
+        fontWeight: 600,
+        color: isEventOnly || !item.held ? MUTED : WHITE,
+      }}
+    >
+      {item.name}
+    </span>
+  );
+
   const content = (
     <>
-      <span
-        style={{
-          fontSize: compact ? 13 : 14,
-          fontWeight: 600,
-          color: isEventOnly || !item.held ? MUTED : WHITE,
-        }}
-      >
-        {item.name}
-      </span>
+      {iconColumn ? (
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <span
+            data-slot="archetype-list-icon"
+            aria-hidden
+            style={{ display: 'flex', flexShrink: 0, color: MUTED }}
+          >
+            {item.icon}
+          </span>
+          {name}
+        </span>
+      ) : (
+        name
+      )}
       {isEventOnly ? (
         <span
           aria-hidden
@@ -226,6 +253,7 @@ export function ArchetypeList({
   compact = false,
 }: ArchetypeListProps) {
   const ordered = useMemo(() => orderedItems(items), [items]);
+  const iconColumn = items.some((item) => item.icon != null);
   const scopeClass = `btl-al-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   return (
@@ -271,6 +299,7 @@ export function ArchetypeList({
             item={item}
             selected={selectedId === item.id}
             compact={compact}
+            iconColumn={iconColumn}
             interactive={item.state === 'value' && !!onToggle}
             onHover={onHover}
             onToggle={onToggle}
