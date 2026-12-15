@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.3]
+
+### Fixed
+
+- Poster look: the hero figure's unit sits beside it on its baseline ("30 goals"), in the figure's face at about a quarter of its size, instead of in a line under the art. A lone "30" read as a squad number.
+
 ## [0.52.2]
 
 ### Changed
