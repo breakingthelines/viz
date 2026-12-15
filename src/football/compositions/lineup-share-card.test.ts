@@ -6,6 +6,7 @@ import {
   LINEUP_SHARE_RATIOS,
   LineupShareCard,
   lineupShareLayout,
+  shareNumberColor,
 } from './lineup-share-card';
 
 const players = Array.from({ length: 11 }, (_, i) => ({
@@ -61,7 +62,7 @@ describe('LineupShareCard', () => {
   it('keeps the whole XI inside the card on every ratio', () => {
     for (const ratio of LINEUP_SHARE_RATIOS) {
       const L = lineupShareLayout(ratio, 11);
-      const column = 11 * L.nameSize + 10 * L.rowGap;
+      const column = 11 * L.nameSize * 1.2 + 10 * L.rowGap;
       expect(column).toBeLessThanOrEqual(L.height - L.titleSize);
     }
   });
@@ -72,9 +73,54 @@ describe('LineupShareCard', () => {
       const L = lineupShareLayout(ratio, 11, title);
       expect(L.titleLeft + L.titleMaxWidth).toBeLessThanOrEqual(L.width - L.margin + 0.001);
       expect(L.titleSize).toBeLessThanOrEqual(lineupShareLayout(ratio, 11, '').titleSize);
-      expect(html({ ratio, title })).toContain('white-space:nowrap');
+      // Wrapped at word breaks rather than cut with an ellipsis.
+      const out = html({ ratio, title });
+      expect(out).not.toContain('text-overflow');
+      expect(L.titleLines).toBeGreaterThan(1);
     }
     const short = lineupShareLayout('2:3', 11, 'Short');
     expect(short.titleSize).toBe(lineupShareLayout('2:3', 11, '').titleSize);
+    expect(short.titleLines).toBe(1);
+  });
+
+  it('gives the title and the names line boxes tall enough for descenders', () => {
+    for (const ratio of LINEUP_SHARE_RATIOS) {
+      const out = html({ ratio, title: 'Eng' });
+      expect(out).toMatch(/data-slot="share-title"[^>]*line-height:1\.2/);
+      expect(out).toMatch(/data-slot="share-player"[^>]*line-height:1\.2/);
+      expect(out).not.toMatch(/data-slot="share-title"[^>]*overflow:hidden/);
+    }
+  });
+
+  it('keeps the XI and the title band apart with long surnames and a long title', () => {
+    const long = ['Alexander-Arnold', 'Gyökeres', 'Dominik Szoboszlai', 'Kvaratskhelia'];
+    for (const ratio of LINEUP_SHARE_RATIOS) {
+      const L = lineupShareLayout(ratio, 11, 'The thirty character title xx', long);
+      const column = 11 * L.nameSize * 1.2 + 10 * L.rowGap;
+      expect(column).toBeLessThanOrEqual(
+        L.height - L.margin * 4 - L.titleLines * L.titleSize * 1.2 - L.margin * 2 + 0.001
+      );
+      // The longest surname fits the column's width.
+      const widest = Math.max(...long.map((n) => n.length));
+      expect(widest * 0.56 * L.nameSize).toBeLessThanOrEqual(L.nameMaxWidth + 0.001);
+    }
+  });
+
+  it('shows the empty magazine issue artwork when there is no photo', () => {
+    const out = html();
+    expect(out).toContain('data-slot="share-placeholder"');
+    expect(out).toContain('src="/textures/mag-doodle.png"');
+    const withPhoto = html({ heroImageUrl: 'https://example.invalid/p.jpg' });
+    expect(withPhoto).not.toContain('share-placeholder');
+    expect(withPhoto).toContain('https://example.invalid/p.jpg');
+  });
+
+  it('keeps squad numbers readable on the dark card', () => {
+    expect(shareNumberColor('#151515')).toBe('white');
+    expect(shareNumberColor('#1d2a6b')).toBe('white');
+    expect(shareNumberColor('#ffc038')).toBe('#ffc038');
+    expect(shareNumberColor('#ffffff')).toBe('#ffffff');
+    expect(shareNumberColor(undefined)).toBe('white');
+    expect(html({ numberColor: '#151515' })).not.toContain('color:#151515');
   });
 });

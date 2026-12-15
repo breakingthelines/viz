@@ -5,6 +5,18 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.53.0]
+
+### Fixed
+
+- `LineupCardCarousel`: the slide showing is the large one, centred. Every slide is now one full turn of the track, so a share card after a full-width leading slide is no longer drawn small and off to one side while the leading slide stays in view, cut off at the edge. Inactive slides are dimmed and drawn at 90%. A card is drawn at the host's scale (`viewScale` or `--btl-lineup-view-k`) unless that is wider than the track, in which case it is drawn as wide as the track. A resize keeps the slide showing in the middle.
+- `LineupShareCard`: descenders are never clipped. The title and the names have a 1.2 line height (it was 1, and the title clipped to it, so "Eng" lost the tail of its g).
+- `LineupShareCard`: a long title wraps at word breaks onto two lines, or three below 40% of its size, instead of ending in an ellipsis, and the XI moves up to clear a tall title. Long surnames shrink the XI column so it stays inside the card. Squad numbers are 28px on a 44px name (were 20px). A kit number colour too dark to read on the card (England's navy, a near-black) falls back to white (`shareNumberColor`, exported).
+
+### Added
+
+- `LineupShareCard`: with no photo, the card shows the empty magazine issue's artwork (design-system `FaceDOM`'s cover with no photo): the page tone, the page doodle at 50% and a 35% scrim. New prop `placeholderImageUrl` and `LineupCardViewData.placeholderImageUrl`, default `LINEUP_SHARE_PLACEHOLDER_URL` (`/textures/mag-doodle.png`, served by the host as it is for the magazine). New export `LINEUP_SHARE_LINE_HEIGHT`. `lineupShareLayout` takes the surnames as an optional fourth argument and returns `titleLines`, `nameMaxWidth` and `xiCentre`.
+
 ## [0.52.3]
 
 ### Fixed

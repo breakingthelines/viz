@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
-import { LineupShareCard, LINEUP_SHARE_CARD_SIZE } from './lineup-share-card';
+import {
+  LineupShareCard,
+  LINEUP_SHARE_CARD_SIZE,
+  LINEUP_SHARE_RATIOS,
+  type LineupShareRatio,
+} from './lineup-share-card';
 import { LIVERPOOL_XI } from '#/test/fixtures/lineup-xi';
 
 const PHOTO =
@@ -52,3 +57,76 @@ export const Story916: Story = { args: { ratio: '9:16' } };
 export const Widescreen: Story = { args: { ratio: '16:9' } };
 /** A custom lineup knows no competition or season, so the edge text is left out. */
 export const NoEdgeText: Story = { args: { competition: undefined, season: undefined } };
+
+/**
+ * Descenders, long titles and long surnames, at every ratio, with no photo.
+ *
+ * The owner's "Eng" lost the tail of its g: the title's line box was the font
+ * size and the title clipped to it. Each title and name below must have its
+ * whole inline box (the font's ascent to its descent, which is where a g, j,
+ * p, q or y ends) inside its own element and inside the card, and nothing may
+ * run off the card's right edge. A long title wraps at word breaks.
+ */
+const EDGE_PLAYERS = [
+  'Jordan Pickford',
+  'Trent Alexander-Arnold',
+  'Joško Gvardiol',
+  'Paul Pogba',
+  'Viktor Gyökeres',
+  'Dominik Szoboszlai',
+  'Khvicha Kvaratskhelia',
+  'Jeremy Doku',
+  'Pape Matar Sarr',
+  'Yoane Wissa',
+  'Joao Pedro',
+].map((name, i) => ({ id: `e${i}`, name, shirtNumber: i + 1 }));
+
+const EDGE_TITLES = ['Eng', 'Pogba', 'Gyökeres', 'Gyökeres and the jumping Pogba squad'];
+
+function inkInside(el: HTMLElement, box: DOMRect): boolean {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return [...range.getClientRects()].every(
+    (r) => r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5 && r.right <= box.right + 0.5
+  );
+}
+
+export const DescendersAndLongNames: Story = {
+  args: { heroImageUrl: undefined, players: EDGE_PLAYERS },
+  render: (args) => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 40, width: 9000 }}>
+      {LINEUP_SHARE_RATIOS.flatMap((ratio: LineupShareRatio) =>
+        EDGE_TITLES.map((title) => (
+          <LineupShareCard key={`${ratio}-${title}`} {...args} ratio={ratio} title={title} />
+        ))
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const cards = [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-slot="lineup-share-card"]'),
+    ];
+    expect(cards).toHaveLength(LINEUP_SHARE_RATIOS.length * EDGE_TITLES.length);
+    for (const card of cards) {
+      const cardBox = card.getBoundingClientRect();
+      const title = card.querySelector<HTMLElement>('[data-slot="share-title"]')!;
+      const titleBox = title.getBoundingClientRect();
+      // The title's glyph boxes sit inside its own box and inside the card.
+      expect(inkInside(title, titleBox), `${card.dataset.ratio} ${title.textContent}`).toBe(true);
+      expect(inkInside(title, cardBox)).toBe(true);
+      // Never cut with an ellipsis, never broken inside a word.
+      expect(getComputedStyle(title).textOverflow).not.toBe('ellipsis');
+      expect(getComputedStyle(title).overflow).not.toBe('hidden');
+      for (const name of card.querySelectorAll<HTMLElement>('[data-slot="share-player"]')) {
+        expect(inkInside(name, name.getBoundingClientRect()), name.textContent ?? '').toBe(true);
+        expect(inkInside(name, cardBox), name.textContent ?? '').toBe(true);
+      }
+      // The XI ends above the title.
+      const xi = card.querySelector<HTMLElement>('[data-slot="share-xi"]')!.getBoundingClientRect();
+      expect(xi.bottom).toBeLessThanOrEqual(titleBox.top + 0.5);
+      // No photo: the empty magazine issue's artwork.
+      expect(card.querySelector('[data-slot="share-placeholder"]')).not.toBeNull();
+    }
+  },
+};

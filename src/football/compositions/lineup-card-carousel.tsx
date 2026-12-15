@@ -68,7 +68,7 @@
 // exports a PNG must render its own unscaled `LineupCardView` offscreen and
 // capture that. See the editor's `LineupCardStage`.
 
-import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from '#/lib/utils';
 import {
   LineupCard,
@@ -306,6 +306,11 @@ export interface LineupCardViewData {
   slots: LineupSlot[];
   heroImageUrl?: string;
   heroFocalPoint?: LineupCardFocalPoint;
+  /**
+   * Share-card views only: the artwork a card with no photo shows. Defaults
+   * to the magazine's empty-issue doodle (`LINEUP_SHARE_PLACEHOLDER_URL`).
+   */
+  placeholderImageUrl?: string;
   teamColor?: string;
   numberColor?: string;
   /** What the pitch draws in each marker. Defaults to `'headshot'`. */
@@ -355,6 +360,7 @@ export function LineupCardView({
         numberColor={data.numberColor}
         heroImageUrl={data.heroImageUrl}
         heroFocalPoint={data.heroFocalPoint}
+        placeholderImageUrl={data.placeholderImageUrl}
         className={className}
       />
     );
@@ -668,6 +674,54 @@ export function LineupCardCarousel({
   }, [select]);
 
   /**
+   * The track's width and the view scale the host asked for, measured.
+   *
+   * Every slide is one full turn of the track, so whichever slide is showing
+   * is the one in the middle and no neighbour is ever half in view: a slide
+   * narrower than the track (a card) used to share the track with the full
+   * width leading slide beside it, which left the card small and off to one
+   * side and the plate cut off at the edge. A card is drawn at the host's
+   * scale unless that is wider than the track, in which case it is drawn as
+   * wide as the track. `null` until measured (and on the server), where the
+   * host's scale alone applies, as before. The host's scale stays a live CSS
+   * variable either way, so a host stylesheet can still change it at any
+   * breakpoint; only the track's width is measured.
+   */
+  const [trackWidth, setTrackWidth] = useState<number | null>(null);
+  const selectedIndex = Math.max(
+    0,
+    slides.findIndex((slide) => slide.id === selected)
+  );
+  const selectedIndexRef = useRef(selectedIndex);
+  selectedIndexRef.current = selectedIndex;
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      setTrackWidth(track.clientWidth);
+      // A resize keeps the slide showing in the middle.
+      const view = track.children[selectedIndexRef.current];
+      if (view instanceof HTMLElement) track.scrollLeft = restingScrollLeft(track, view);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
+
+  /**
+   * A card view's drawn scale as a CSS factor: the host's, held to the
+   * track's width once the track is measured.
+   */
+  const cardScale = (variant: LineupCardVariant): string => {
+    const size = lineupCardVariantSize(variant);
+    const host = `${size.fit} * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale})`;
+    return trackWidth ? `min(${host}, ${trackWidth / size.width})` : host;
+  };
+  const cardBox = (variant: LineupCardVariant, side: 'width' | 'height'): string =>
+    `calc(${lineupCardVariantSize(variant)[side]}px * ${cardScale(variant)})`;
+
+  /**
    * The reader takes over. Any direct gesture on the track abandons a
    * programmatic scroll, so a swipe part-way through one is never ignored —
    * without this, a missed landing (sub-pixel rounding on an odd track width)
@@ -705,28 +759,13 @@ export function LineupCardCarousel({
         onPointerDown={releaseTravel}
         onTouchStart={releaseTravel}
         onWheel={releaseTravel}
-        // NO horizontal padding, and that is the whole of the fix for a gap
-        // that used to open before the first slide.
-        //
-        // This carried `px-[50%]`, the usual companion to `snap-center`: half
-        // a container of padding at each end is what lets an END slide reach
-        // the middle of the viewport, since otherwise the scroll range stops
-        // before it gets there. But that padding is CONTENT. At rest the
-        // track shows half a container of nothing and then the first card,
-        // pushed right by an allowance made for a slide in the middle.
-        //
-        // The end slides do not need to reach the middle; they need to reach
-        // the EDGES. `snap-start` on the first and `snap-end` on the last say
-        // exactly that, and are reachable without any padding at all —
-        // scroll offset 0 and the range's far end. Everything between them
-        // still centres. See `restingScrollLeft`, which is the same rule in
-        // arithmetic so the scroll handler agrees with the CSS.
+        // No horizontal padding: every slide is the track's full width, so
+        // each one centres at its own scroll offset, the ends included, and
+        // no padding is needed to let an end slide reach the middle.
         className="flex w-full snap-x snap-mandatory items-center gap-4 overflow-x-auto overscroll-x-contain scroll-smooth py-1 [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/30 motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
       >
-        {slides.map((slide, index) => {
+        {slides.map((slide) => {
           const active = slide.id === selected;
-          const snap =
-            index === 0 ? 'snap-start' : index === slides.length - 1 ? 'snap-end' : 'snap-center';
           return (
             <div
               key={slide.id}
@@ -741,49 +780,55 @@ export function LineupCardCarousel({
               // querying `[data-variant]` is asking for something exportable.
               data-variant={slide.variant?.id}
               data-active={active || undefined}
-              className={cn(
-                'relative shrink-0 transition-opacity duration-200 motion-reduce:transition-none',
-                snap,
-                slide.variant
-                  ? // A card is a picture with a hard edge, so it is framed
-                    // and clipped to it.
-                    cn(
-                      'overflow-hidden rounded-[10px] border transition-[opacity,border-color]',
-                      active
-                        ? 'border-white/15 opacity-100 shadow-[0_24px_64px_rgba(0,0,0,0.6)]'
-                        : 'border-white/[0.06] opacity-45'
-                    )
-                  : // The leading slide is not. It draws its own frame — the
-                    // editor's plate has a border, a radius and a tilt — so a
-                    // second one here would be a box inside a box, and
-                    // `overflow-hidden` would clip the shadow it casts. It
-                    // takes a full turn of the track because it is a fluid
-                    // block, not a card at an absolute size.
-                    cn('w-full', active ? 'opacity-100' : 'opacity-45')
-              )}
-              style={
-                slide.variant
-                  ? {
-                      width: `calc(${lineupCardVariantSize(slide.variant).width}px * ${lineupCardVariantSize(slide.variant).fit} * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale}))`,
-                      height: `calc(${lineupCardVariantSize(slide.variant).height}px * ${lineupCardVariantSize(slide.variant).fit} * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale}))`,
-                    }
-                  : undefined
-              }
+              // One full turn of the track each, centred: the slide showing is
+              // the large one in the middle, and the others wait off to the
+              // sides, smaller and dimmed, until they are swiped to.
+              className="flex w-full shrink-0 snap-center items-center justify-center"
             >
-              {slide.variant ? (
-                <div
-                  style={{
-                    width: lineupCardVariantSize(slide.variant).width,
-                    height: lineupCardVariantSize(slide.variant).height,
-                    transformOrigin: 'top left',
-                    transform: `scale(calc(${lineupCardVariantSize(slide.variant).fit} * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale})))`,
-                  }}
-                >
-                  <LineupCardView variant={slide.variant} data={data} />
-                </div>
-              ) : (
-                slide.content
-              )}
+              <div
+                data-slot="lineup-card-frame"
+                className={cn(
+                  'relative transition-[opacity,transform,border-color] duration-200 motion-reduce:transition-none',
+                  active ? 'scale-100 opacity-100' : 'scale-[0.9] opacity-45',
+                  slide.variant
+                    ? // A card is a picture with a hard edge, so it is framed
+                      // and clipped to it.
+                      cn(
+                        'shrink-0 overflow-hidden rounded-[10px] border',
+                        active
+                          ? 'border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.6)]'
+                          : 'border-white/[0.06]'
+                      )
+                    : // The leading slide is not. It draws its own frame (the
+                      // editor's plate has a border, a radius and a tilt), so a
+                      // second one here would be a box inside a box, and
+                      // `overflow-hidden` would clip the shadow it casts.
+                      'w-full'
+                )}
+                style={
+                  slide.variant
+                    ? {
+                        width: cardBox(slide.variant, 'width'),
+                        height: cardBox(slide.variant, 'height'),
+                      }
+                    : undefined
+                }
+              >
+                {slide.variant ? (
+                  <div
+                    style={{
+                      width: lineupCardVariantSize(slide.variant).width,
+                      height: lineupCardVariantSize(slide.variant).height,
+                      transformOrigin: 'top left',
+                      transform: `scale(calc(${cardScale(slide.variant)}))`,
+                    }}
+                  >
+                    <LineupCardView variant={slide.variant} data={data} />
+                  </div>
+                ) : (
+                  slide.content
+                )}
+              </div>
             </div>
           );
         })}
