@@ -11,6 +11,13 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 - `LineupShareCard`: the lineup share card from Figma 3478:10945 at each of five ratios, `'2:3' | '3:2' | '1:1' | '9:16' | '16:9'`, laid out in px at the export size in `LINEUP_SHARE_CARD_SIZE` (1080x1620, 1620x1080, 1200x1200, 1080x1920, 1920x1080). Full-bleed photo, the BTL mark top left, the club name top right in normal case, the XI right-aligned with small `numberColor` numbers and a "C" after the captain, competition and season set vertically on the left edge only when both are given, and the title large at the bottom. No formation footer. `lineupShareLayout`, `LINEUP_SHARE_RATIOS` and `LINEUP_SHARE_RATIO_LABELS` are exported for the host's ratio menu. The existing `LineupCard` is unchanged.
 
+## [0.48.1]
+
+### Fixed
+
+- Form chart, band mode, narrow widths: the venue "(H)" or "(A)" sits on its own
+  line under the score, so a score such as "2-0" is no longer cut with an ellipsis.
+
 ## [0.48.0]
 
 ### Changed

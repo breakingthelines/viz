@@ -298,6 +298,8 @@ describe('FormChart band mode', () => {
     expect(band).toContain('stroke-dasharray="4 4"');
     expect(band).toContain('5-1 (H)');
     expect(band).toContain('5-1 (A)');
+    // On a phone the venue has its own line, so the score is not cut.
+    expect(band).toContain('>(H)<');
   });
 
   it('puts the average line at the mean rating', () => {

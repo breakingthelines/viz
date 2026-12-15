@@ -845,8 +845,18 @@ function FormLabel({
         className="mt-0.5 block w-full truncate text-[11px] leading-4 tabular-nums @xl:hidden"
         style={{ color: resultColour }}
       >
-        {band ? `${match.score} (${match.venue})` : match.score}
+        {match.score}
       </span>
+      {/* The venue takes its own line on a phone, where "2-0 (H)" is wider than the column. */}
+      {band ? (
+        <span
+          aria-hidden="true"
+          className="block w-full text-[11px] leading-4 tabular-nums @xl:hidden"
+          style={{ color: resultColour }}
+        >
+          ({match.venue})
+        </span>
+      ) : null}
     </>
   );
   const className = 'flex min-w-0 flex-col items-center text-center text-white no-underline';
