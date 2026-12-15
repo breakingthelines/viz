@@ -1137,6 +1137,26 @@ function PosterBody(p: BlockFrameProps & { art: PosterArt; paperId: string }) {
             }}
           >
             {p.hero!.figure}
+            {p.hero!.label ? (
+              // The unit beside the figure, on its baseline, so the number
+              // never reads on its own ("30" read as a squad number; owner,
+              // 15 Dec 2026). It replaces the label line under the art.
+              <span
+                data-block-anchor="hero-label"
+                style={{
+                  display: 'inline-block',
+                  marginLeft: Math.round(numberSize * 0.07),
+                  maxWidth: Math.round(numberSize * 2.4),
+                  whiteSpace: 'normal',
+                  verticalAlign: 'baseline',
+                  fontSize: Math.max(15, Math.round(numberSize * 0.24)),
+                  lineHeight: 1,
+                  letterSpacing: 0,
+                }}
+              >
+                {lowerUnit(p.hero!.label)}
+              </span>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -1152,8 +1172,7 @@ function PosterBody(p: BlockFrameProps & { art: PosterArt; paperId: string }) {
           }}
         >
           <div style={{ minWidth: 0, paddingLeft: 28 }}>
-            <PosterHeroLabel label={p.hero.label} />
-            {p.hero.under ? <div style={{ marginTop: 6 }}>{p.hero.under}</div> : null}
+            {p.hero.under ? <div>{p.hero.under}</div> : null}
             {p.aside ? <div style={{ marginTop: 14 }}>{p.aside}</div> : null}
           </div>
           <div style={{ minWidth: 0 }}>{p.children}</div>
@@ -1165,24 +1184,9 @@ function PosterBody(p: BlockFrameProps & { art: PosterArt; paperId: string }) {
   );
 }
 
-function PosterHeroLabel({ label, marginTop = 0 }: { label: string; marginTop?: number }) {
-  const skin = useBlockSkin();
-  const scale = useBlockScale();
-  return (
-    <p
-      data-block-anchor="hero-label"
-      style={{
-        margin: `${marginTop}px 0 0`,
-        fontFamily: skin.fontSans,
-        fontWeight: 600,
-        fontSize: scale.wordSans,
-        lineHeight: 1.4,
-        color: 'var(--btl-block-ink-1)',
-      }}
-    >
-      {label.charAt(0).toUpperCase() + label.slice(1)}
-    </p>
-  );
+/** A hero label as the unit after a figure: "Goals" reads "goals". */
+function lowerUnit(label: string): string {
+  return label.charAt(0).toLowerCase() + label.slice(1);
 }
 
 /** The body under the art: the editorial body, set in Inter. */
@@ -1191,8 +1195,7 @@ function PosterStack({ p }: { p: BlockFrameProps }) {
   const scale = useBlockScale();
   return (
     <>
-      {p.hero ? <PosterHeroLabel label={p.hero.label} marginTop={narrow ? 22 : 14} /> : null}
-      {p.hero?.under ? <div style={{ marginTop: 6 }}>{p.hero.under}</div> : null}
+      {p.hero?.under ? <div style={{ marginTop: narrow ? 22 : 14 }}>{p.hero.under}</div> : null}
       {p.aside || p.children ? (
         <div style={{ marginTop: scale.titleGap }}>
           {p.aside ? <div data-block-aside="">{p.aside}</div> : null}
