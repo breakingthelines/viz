@@ -5,6 +5,13 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.49.2]
+
+### Fixed
+
+- `LINEUP_SHARE_RATIO_LABELS` now reads Tall, Wide, Square, Vertical, Widescreen, as in Gab's ratio menu (3413:26698).
+- `LineupShareCard` title: the box now ends at the right margin (it ran past the card on 2:3, 9:16 and 1:1 and was cut mid-word), a long title shrinks to fit down to 45% and then ends in an ellipsis. `lineupShareLayout` takes an optional title and returns `titleLeft` and `titleMaxWidth`.
+
 ## [0.49.1]
 
 ### Fixed
