@@ -5,6 +5,16 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.46.0]
+
+### Changed
+
+- Rating bands are the owner's: 8.0 and up light green (`#19bf00`, replaces teal),
+  7.0 to 7.99 dark green (`#128c00`), 6.0 to 6.99 yellow (`#d9b800`), under 6.0
+  red (`#bf0000`). The band still follows the printed one-decimal value, so 5.95
+  to 5.99 (printed 6.0) is yellow. Ink stays white. White contrast: 6.5:1 red,
+  4.4:1 dark green, 2.5:1 light green, 1.9:1 yellow.
+
 ## [0.45.1]
 
 ### Changed

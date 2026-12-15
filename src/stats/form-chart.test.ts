@@ -280,7 +280,7 @@ describe('FormChart render', () => {
 });
 
 describe('FormChart band mode', () => {
-  const ms = [8.1, 7.5, 7.44, 6.5, 6.44].map((rating, i) =>
+  const ms = [8.1, 7.5, 6.9, 6.0, 5.9].map((rating, i) =>
     match({ id: `b${i}`, rating, score: '5-1', venue: i % 2 ? 'A' : 'H' })
   );
   const band = renderToStaticMarkup(createElement(FormChart, { matches: ms, colourMode: 'band' }));
@@ -290,7 +290,7 @@ describe('FormChart band mode', () => {
     const fills = [...band.matchAll(/data-slot="form-value-box"[^>]*fill="(#[0-9a-f]{6})"/g)].map(
       (m) => m[1]
     );
-    expect(fills).toEqual(['#00bfb9', '#19bf00', '#d9b800', '#d9b800', '#bf0000']);
+    expect(fills).toEqual(['#19bf00', '#128c00', '#d9b800', '#d9b800', '#bf0000']);
   });
 
   it('draws a dashed line at the mean and labels the score with the venue', () => {
@@ -310,14 +310,14 @@ describe('FormChart band mode', () => {
   it('colours from the printed one-decimal value', () => {
     const html = renderToStaticMarkup(
       createElement(FormChart, {
-        matches: [7.46, 6.47].map((rating, i) => match({ id: `r${i}`, rating })),
+        matches: [5.94, 5.96, 6.94, 6.96, 7.96].map((rating, i) => match({ id: `r${i}`, rating })),
         colourMode: 'band',
       })
     );
     const fills = [...html.matchAll(/data-slot="form-value-box"[^>]*fill="(#[0-9a-f]{6})"/g)].map(
       (m) => m[1]
     );
-    expect(fills).toEqual(['#19bf00', '#d9b800']);
+    expect(fills).toEqual(['#bf0000', '#d9b800', '#d9b800', '#128c00', '#19bf00']);
   });
 
   it('draws the 5-10 axis and boxed summary figures', () => {
