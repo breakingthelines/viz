@@ -5,6 +5,21 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.48.0]
+
+### Changed
+
+- Rating bands revised by the owner: 8.0 and up teal (`#00bfb9`), 7.0 to 7.99
+  green (`#19bf00`), 6.0 to 6.99 yellow (`#d9b800`), under 6.0 red (`#bf0000`),
+  all DS rating tokens. The dark green of 0.46.0 is dropped.
+- The band follows the raw rating again (5.99 is red). Rounding to one decimal
+  is gone.
+- New `formatRating`: a provider rating prints with two decimals (5.96, 8.20).
+  The Form chart (bars, value boxes, accessible names), the player Form bars,
+  Form and Match log blocks use it. Fan grades keep their one decimal.
+- Form chart value boxes are 38 wide (was 34) for the extra digit.
+- White contrast: 6.5:1 on red, 2.5:1 on green, 2.3:1 on teal, 1.9:1 on yellow.
+
 ## [0.47.0]
 
 ### Added

@@ -1,3 +1,4 @@
+import { formatRating } from '../../brand/colour';
 import type { GameBlockComponentProps } from '../block-props';
 import {
   BlockFrame,
@@ -24,7 +25,7 @@ export function matchTitle(m: GameBlockPlayerMatchJson): string {
     m.opponent?.name,
     shortDate(m.date),
     r ? `${RESULT_WORD[r]} ${m.score ?? ''}`.trim() : m.score,
-    typeof m.rating === 'number' ? `rating ${m.rating.toFixed(1)}` : 'no rating',
+    typeof m.rating === 'number' ? `rating ${formatRating(m.rating)}` : 'no rating',
   ]
     .filter(Boolean)
     .join(', ');
@@ -152,7 +153,7 @@ function RatingColumns({
                         color: 'var(--btl-block-ink-1)',
                       }}
                     >
-                      {r!.toFixed(1)}
+                      {formatRating(r)}
                     </span>
                     <span
                       style={{
