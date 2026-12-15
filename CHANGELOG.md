@@ -5,6 +5,13 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.47.0]
+
+### Added
+
+- `LineupPitch` `markerStyle="tile"` (default `"disc"`, so the match page does not change): the builder tile from Figma 3444:9351, a grey card with a square photo and the surname. The photo is 64/721 of the pitch width and never under 32px, the name never under 11px, and editable markers and empty slots keep a 44px hit area. `PlayerMarker` takes the same `markerStyle`, and `PlayerTile` is exported.
+- `Pitch` / `LineupPitch` theme `"turf"` (pitch `#37803a`, 5% white markings; `TURF_CARD_COLOR`, `TURF_PITCH_COLOR`, `TURF_LINE_COLOR` exported) and `zones="eighteen"`: a 6 by 3 grid of 0.5px dashed lines in both orientations, no numbers. `EIGHTEEN_ZONES` and `zoneAt` expose the geometry numbered as Figma 3444:8786, zone 1 at the own-goal end left, zone 18 at the opposition end right.
+
 ## [0.46.0]
 
 ### Changed

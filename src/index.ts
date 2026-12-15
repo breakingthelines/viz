@@ -1,10 +1,25 @@
 // Football - Primitives
-export { Pitch, PlayerMarker, Arrow, toScreen, fromScreen } from './football/primitives/index';
+export {
+  Pitch,
+  PlayerMarker,
+  PlayerTile,
+  Arrow,
+  toScreen,
+  fromScreen,
+  TURF_CARD_COLOR,
+  TURF_PITCH_COLOR,
+  TURF_LINE_COLOR,
+  EIGHTEEN_ZONES,
+  zoneAt,
+} from './football/primitives/index';
 export type {
   PitchProps,
   PitchVariant,
   PitchOrientation,
+  PitchTheme,
+  PitchZone,
   PlayerMarkerProps,
+  PlayerTileProps,
   ArrowProps,
 } from './football/primitives/index';
 

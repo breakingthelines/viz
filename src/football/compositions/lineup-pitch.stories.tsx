@@ -3,6 +3,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { useState } from 'react';
 import { LineupPitch } from './lineup-pitch';
 import type { LineupSlot } from './lineup-pitch';
+import { liverpoolSlots } from '#/test/fixtures/lineup-xi';
 import { getFormationTemplate, FORMATION_OPTIONS } from '#/football/data/formations';
 
 const meta = {
@@ -14,7 +15,9 @@ const meta = {
     slots: [],
   },
   argTypes: {
-    theme: { control: 'select', options: ['grass', 'dark'] },
+    theme: { control: 'select', options: ['grass', 'dark', 'turf'] },
+    markerStyle: { control: 'select', options: ['disc', 'tile'] },
+    zones: { control: 'select', options: [undefined, 'eighteen'] },
     markerSize: { control: { type: 'range', min: 2, max: 5, step: 0.2 } },
     markerContent: { control: 'select', options: ['number', 'headshot'] },
     showNames: { control: 'boolean' },
@@ -977,5 +980,53 @@ export const MultipleCaptainsRenderOnlyTheFirst: Story = {
       Math.abs(badgeX - (first.left + first.width / 2)),
       'the armband belongs to the first flagged player'
     ).toBeLessThan(Math.abs(badgeX - (later.left + later.width / 2)));
+  },
+};
+
+/**
+ * Builder tile markers (Figma 3444:9351): grey card, square photo, surname
+ * inside. `markerStyle` defaults to `disc`, so every other story is unchanged.
+ */
+export const TileMarkers: Story = {
+  args: {
+    teamColor: '#eb0000',
+    formation: '4-3-3',
+    orientation: 'portrait',
+    markerStyle: 'tile',
+    markerContent: 'number',
+    showNames: true,
+    slots: liverpoolSlots((p) => ({ ...p, isCaptain: p.shirtNumber === 4 })),
+  },
+  play: async ({ canvasElement }) => {
+    const tiles = canvasElement.querySelectorAll('[data-slot="lineup-tile"]');
+    expect(tiles.length).toBe(11);
+    expect(canvasElement.querySelectorAll('[data-slot="lineup-captain-badge"]').length).toBe(1);
+  },
+};
+
+/** The Turf pitch view: #37803a pitch with 5% white markings. */
+export const Turf: Story = {
+  args: { ...TileMarkers.args, theme: 'turf' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: '620px', padding: '24px', background: '#275928', borderRadius: 16 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/** The Zones pitch view: default pitch plus the 6 by 3 dashed overlay. */
+export const Zones: Story = {
+  args: { ...TileMarkers.args, zones: 'eighteen' },
+  play: async ({ canvasElement }) => {
+    expect(canvasElement.querySelectorAll('[data-slot="pitch-zones"] line').length).toBe(7);
+  },
+};
+
+export const ZonesLandscape: Story = {
+  args: { ...TileMarkers.args, zones: 'eighteen', orientation: 'landscape' },
+  play: async ({ canvasElement }) => {
+    expect(canvasElement.querySelectorAll('[data-slot="pitch-zones"] line').length).toBe(7);
   },
 };
