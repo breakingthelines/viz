@@ -316,6 +316,8 @@ export interface LineupCardViewData {
    * without it render unchanged.
    */
   pitchView?: LineupCardPitchView;
+  /** Which shape the pitch body draws (`'on'` uses slots' `onBall`). Absent = off the ball, as before. */
+  state?: 'on' | 'off';
   /** Share-card views only (see {@link LineupCardVariant.ratio}): club name, top right. */
   clubName?: string;
   /** Share-card views only: vertical edge text, shown when both are set. */
@@ -380,6 +382,7 @@ export function LineupCardView({
           teamColor={data.teamColor}
           numberColor={data.numberColor}
           pitchView={data.pitchView}
+          state={data.state}
         />
       )}
     </LineupCard>

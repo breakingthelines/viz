@@ -161,6 +161,57 @@ const FORMATIONS: Record<string, FormationSlotTemplate[]> = {
 /** Ordered list of supported formation strings, for the picker dropdown. */
 export const FORMATION_OPTIONS: string[] = Object.keys(FORMATIONS);
 
+/**
+ * In-possession shapes (the "On the ball" state, Figma 3444:9155 draws 3-2-5).
+ * Kept out of {@link FORMATION_OPTIONS}, which is the off-the-ball list every
+ * existing lineup picks from, and offered first when an author sets the shape
+ * their team takes on the ball.
+ */
+const IN_POSSESSION_FORMATIONS: Record<string, FormationSlotTemplate[]> = {
+  '3-2-5': [
+    GK,
+    { x: 24, y: 28, role: 'CB' },
+    { x: 21, y: 50, role: 'CB' },
+    { x: 24, y: 72, role: 'CB' },
+    { x: 42, y: 39, role: 'CDM' },
+    { x: 42, y: 61, role: 'CDM' },
+    { x: 72, y: 10, role: 'LW' },
+    { x: 66, y: 32, role: 'CAM' },
+    { x: 84, y: 50, role: 'ST' },
+    { x: 66, y: 68, role: 'CAM' },
+    { x: 72, y: 90, role: 'RW' },
+  ],
+  '2-3-5': [
+    GK,
+    { x: 23, y: 37, role: 'CB' },
+    { x: 23, y: 63, role: 'CB' },
+    { x: 42, y: 27, role: 'CDM' },
+    { x: 39, y: 50, role: 'CDM' },
+    { x: 42, y: 73, role: 'CDM' },
+    { x: 72, y: 10, role: 'LW' },
+    { x: 66, y: 32, role: 'CAM' },
+    { x: 84, y: 50, role: 'ST' },
+    { x: 66, y: 68, role: 'CAM' },
+    { x: 72, y: 90, role: 'RW' },
+  ],
+  '3-1-6': [
+    GK,
+    { x: 24, y: 28, role: 'CB' },
+    { x: 21, y: 50, role: 'CB' },
+    { x: 24, y: 72, role: 'CB' },
+    { x: 42, y: 50, role: 'CDM' },
+    { x: 70, y: 8, role: 'LW' },
+    { x: 67, y: 29, role: 'CAM' },
+    { x: 84, y: 41, role: 'ST' },
+    { x: 84, y: 59, role: 'ST' },
+    { x: 67, y: 71, role: 'CAM' },
+    { x: 70, y: 92, role: 'RW' },
+  ],
+};
+
+/** The in-possession shapes, in the order the State menu offers them. */
+export const IN_POSSESSION_FORMATION_OPTIONS: string[] = Object.keys(IN_POSSESSION_FORMATIONS);
+
 /** The default formation used when none is chosen. */
 export const DEFAULT_FORMATION = '4-3-3';
 
@@ -170,5 +221,6 @@ export const DEFAULT_FORMATION = '4-3-3';
  */
 export function getFormationTemplate(formation: string | undefined): FormationSlotTemplate[] {
   if (formation && FORMATIONS[formation]) return FORMATIONS[formation];
+  if (formation && IN_POSSESSION_FORMATIONS[formation]) return IN_POSSESSION_FORMATIONS[formation];
   return FORMATIONS[DEFAULT_FORMATION];
 }

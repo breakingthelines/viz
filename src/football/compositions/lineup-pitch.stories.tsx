@@ -1030,3 +1030,70 @@ export const ZonesLandscape: Story = {
     expect(canvasElement.querySelectorAll('[data-slot="pitch-zones"] line').length).toBe(7);
   },
 };
+
+/** The same XI off and on the ball (Figma 3444:9255 and 3444:9155), with runs. */
+const SHAPE_NAMES = [
+  'Pickford',
+  "O'Reilly",
+  'Colwill',
+  'Stones',
+  'James',
+  'Rice',
+  'Wharton',
+  'Bellingham',
+  'Palmer',
+  'Saka',
+  'Kane',
+];
+const SHAPE_RUNS = [
+  undefined,
+  'overlap',
+  undefined,
+  undefined,
+  'invert',
+  undefined,
+  'drop-in',
+  'cut-inside',
+  'roam',
+  'hold-width',
+  'drop-deep',
+];
+// 4-2-3-1 slot i stands on 3-2-5 slot ON_BALL_INDEX[i] in possession.
+const ON_BALL_INDEX = [0, 6, 1, 3, 5, 4, 2, 7, 9, 10, 8];
+const inPossession = getFormationTemplate('3-2-5');
+const twoShapeSlots: LineupSlot[] = getFormationTemplate('4-2-3-1').map((t, i) => ({
+  ...t,
+  run: SHAPE_RUNS[i],
+  onBall: { x: inPossession[ON_BALL_INDEX[i]!]!.x, y: inPossession[ON_BALL_INDEX[i]!]!.y },
+  player: { id: `s${i}`, name: SHAPE_NAMES[i]!, shirtNumber: i + 1, isCaptain: i === 10 },
+}));
+
+export const OffTheBallWithRuns: Story = {
+  args: {
+    slots: twoShapeSlots,
+    markerStyle: 'tile',
+    orientation: 'portrait',
+    state: 'off',
+    markerContent: 'number',
+    teamColor: '#2b2b2b',
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('[data-slot="lineup-run-arrow"]').length).toBe(8);
+  },
+};
+
+export const OnTheBallWithRuns: Story = {
+  args: { ...OffTheBallWithRuns.args, state: 'on' },
+};
+
+/** The builder's own drawing (Figma 3414:27382): photo circles, grey dashed empties. */
+export const BuilderRing: Story = {
+  args: {
+    slots: twoShapeSlots.map((s, i) => (i > 5 ? { ...s, player: undefined, run: undefined } : s)),
+    markerStyle: 'ring',
+    orientation: 'landscape',
+    editable: true,
+    markerContent: 'number',
+    onSlotClick: () => {},
+  },
+};

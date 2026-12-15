@@ -5,6 +5,20 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.51.0]
+
+### Added
+
+- On and off the ball (Figma 3444:9255, 3444:9155): `LineupSlot.onBall` holds a slot's in-possession position and `LineupPitch`'s `state: 'on'` draws it. `LineupCardPitch` and `LineupCardViewData` take `state` too. Unset or `'off'` draws `x`/`y` exactly as before.
+- In-possession shapes 3-2-5, 2-3-5 and 3-1-6 in `getFormationTemplate`, listed in `IN_POSSESSION_FORMATION_OPTIONS` (kept out of `FORMATION_OPTIONS`).
+- Runs (Figma 3444:9550): `LineupSlot.run` holds a run id and `LineupPitch` draws a short dashed arrow beside a filled marker, pointing the way the run goes from the player's side of the pitch, in every orientation and marker style. `showRuns={false}` hides them. `LINEUP_ROLE_GROUPS`, `lineupRoleGroup`, `lineupRunDirection` and `lineupRunVectors` hold the role menus: the full back list (Overlap, Underlap, Hold Width, Invert) is Gab's; the others are marked `fromFigma: false` for review.
+- `markerStyle: 'ring'`: the builder's drawing from Figma 3414:27382 (42px photo circles with a soft glow on a 706px pitch, grey dashed empty slots with "+" and the role).
+- `renderOverlay`: HTML laid over the pitch box, with each slot's centre as percentages and the drawn marker radius, for the builder's action ring and popovers.
+
+### Unchanged
+
+- A lineup with none of the new fields draws the same markup as 0.50.0; `lineup-legacy-render.test.ts` pins it against snapshots written from 0.50.0.
+
 ## [0.50.0]
 
 ### Added

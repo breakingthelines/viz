@@ -34,24 +34,24 @@ describe('a lineup without the new fields renders as it did in 0.50.0', () => {
   it('reader plate, disc markers, landscape', async () => {
     await expect(
       pitch({ markerContent: 'headshot', markerStyle: 'disc', orientation: 'landscape' })
-    ).toMatchFileSnapshot('./__snapshots__/legacy-disc-landscape.html');
+    ).toMatchFileSnapshot('./__snapshots__/legacy-disc-landscape.txt');
   });
 
   it('reader plate, tile markers, portrait', async () => {
     await expect(
       pitch({ markerContent: 'headshot', markerStyle: 'tile', orientation: 'portrait' })
-    ).toMatchFileSnapshot('./__snapshots__/legacy-tile-portrait.html');
+    ).toMatchFileSnapshot('./__snapshots__/legacy-tile-portrait.txt');
   });
 
   it('builder, editable, number markers', async () => {
     await expect(
       pitch({ markerContent: 'number', editable: true, selectedSlotIndex: 2 })
-    ).toMatchFileSnapshot('./__snapshots__/legacy-editable-number.html');
+    ).toMatchFileSnapshot('./__snapshots__/legacy-editable-number.txt');
   });
 
   it('share card pitch', async () => {
     await expect(
       renderToStaticMarkup(createElement(LineupCardPitch, { slots: legacySlots }))
-    ).toMatchFileSnapshot('./__snapshots__/legacy-card-pitch.html');
+    ).toMatchFileSnapshot('./__snapshots__/legacy-card-pitch.txt');
   });
 });
