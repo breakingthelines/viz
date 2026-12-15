@@ -5,6 +5,26 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.0]
+
+### Added
+
+- `ratingBandColour`, `ratingBandInk` and `RATING_BANDS`: Gab's four rating
+  bands (Figma 3808:9506-9544). 8.0 and up teal, 7.5 to 7.99 green, 6.5 to 7.49
+  yellow, under 6.5 red, no rating grey.
+- `FormChart` `colourMode: 'band'` (Figma 3808:9470): band colours, a value box
+  above each bar, a dashed line at the window's average rating, and the score
+  as "5-1 (H)" under each bar. The default stays `'ramp'`, so other callers do
+  not move. Band mode also draws the 5 to 10 axis and the summary as filled
+  boxes (3808:9476, 3808:9491-9503).
+
+### Changed
+
+- Bands use the printed one-decimal rating, so a printed 7.5 is always green
+  and a printed 6.5 always yellow. Value-box ink is dark on teal, green and
+  yellow (white on those was 1.9:1 to 2.5:1) and white on red. This differs
+  from Gab's frame on contrast grounds.
+
 ## [0.43.1]
 
 ### Fixed

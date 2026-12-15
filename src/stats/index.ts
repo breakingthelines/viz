@@ -95,7 +95,8 @@ export type {
   OrbitSpotlight,
 } from './similarity-orbit-model';
 
-export { FormChart, formOpponentCode } from './form-chart';
+export { FormChart, formChartAverageY, formOpponentCode } from './form-chart';
+export type { FormChartColourMode } from './form-chart';
 export type {
   FormChartMatch,
   FormChartOpponent,
