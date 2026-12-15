@@ -88,16 +88,16 @@ describe('ratingColour', () => {
 describe('ratingBandColour', () => {
   it('maps the band edges', async () => {
     const { ratingBandColour } = await import('./colour');
-    expect(ratingBandColour(8.1)).toBe('#00bfb9');
-    expect(ratingBandColour(8)).toBe('#00bfb9');
-    expect(ratingBandColour(7.94)).toBe('#19bf00');
-    expect(ratingBandColour(7.5)).toBe('#19bf00');
-    expect(ratingBandColour(7.44)).toBe('#d9b800');
-    expect(ratingBandColour(6.5)).toBe('#d9b800');
-    expect(ratingBandColour(6.44)).toBe('#bf0000');
-    // The band follows the printed one-decimal value.
-    expect(ratingBandColour(7.46)).toBe('#19bf00');
-    expect(ratingBandColour(6.47)).toBe('#d9b800');
+    expect(ratingBandColour(8.4)).toBe('#19bf00');
+    expect(ratingBandColour(8)).toBe('#19bf00');
+    expect(ratingBandColour(7.99)).toBe('#19bf00'); // prints 8.0
+    expect(ratingBandColour(7.94)).toBe('#128c00');
+    expect(ratingBandColour(7)).toBe('#128c00');
+    expect(ratingBandColour(6.99)).toBe('#128c00'); // prints 7.0
+    expect(ratingBandColour(6.94)).toBe('#d9b800');
+    expect(ratingBandColour(6)).toBe('#d9b800');
+    expect(ratingBandColour(5.99)).toBe('#d9b800'); // prints 6.0
+    expect(ratingBandColour(5.94)).toBe('#bf0000');
     expect(ratingBandColour(undefined)).toBe('#807c7c');
     expect(ratingBandColour(NaN)).toBe('#807c7c');
   });

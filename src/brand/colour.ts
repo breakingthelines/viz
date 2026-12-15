@@ -68,14 +68,19 @@ export function ratingColour(r: number): string {
 }
 
 /**
- * Rating bands for the Form chart (Gab's Player Overview, Figma 3808:9506-9544;
- * owner thresholds, 15 Dec 2026). Lower edge inclusive, best band first. A
- * rating with no value is grey.
+ * Rating bands for the Form chart (owner bands, 15 Dec 2026). Lower edge
+ * inclusive, best band first: 8.0 and up light green, 7.0 to 7.99 dark green,
+ * 6.0 to 6.99 yellow, under 6.0 red. A rating with no value is grey.
+ *
+ * Light green, yellow and red are the DS rating tokens (`--color-rating-good`,
+ * `--color-rating-mid`, `--color-rating-low`). The DS has no dark green, so
+ * `#128c00` is the light green at about three quarters of its lightness: same
+ * hue, a step down.
  */
 export const RATING_BANDS = [
-  { min: 8, colour: '#00bfb9', name: 'top' },
-  { min: 7.5, colour: '#19bf00', name: 'good' },
-  { min: 6.5, colour: '#d9b800', name: 'mid' },
+  { min: 8, colour: '#19bf00', name: 'top' },
+  { min: 7, colour: '#128c00', name: 'good' },
+  { min: 6, colour: '#d9b800', name: 'mid' },
   { min: -Infinity, colour: '#bf0000', name: 'low' },
 ] as const;
 
@@ -84,22 +89,22 @@ export const RATING_BAND_NONE = '#807c7c';
 
 /**
  * Ink on a band's value box: white on every band, as Gab draws it (Figma
- * 3808:9470). White is 1.9:1 on yellow, 2.4:1 on green and 2.3:1 on teal;
- * the owner chose Gab's frame over the higher-contrast dark ink (0.44.0).
- * Kept as a function so a host can still branch on the rating.
+ * 3808:9470). White contrast: 6.5:1 on red, 4.4:1 on dark green, 2.5:1 on light
+ * green and 1.9:1 on yellow. Kept as a function so a host can still branch on
+ * the rating.
  */
 export function ratingBandInk(_rating: number | null | undefined): string {
   return '#ffffff';
 }
 
 /**
- * The band colour for a match rating: 8.0+ teal, 7.5 to 7.9 green, 6.5 to
- * 7.49 yellow, under 6.5 red, anything unrated grey.
+ * The band colour for a match rating: 8.0+ light green, 7.0 to 7.99 dark
+ * green, 6.0 to 6.99 yellow, under 6.0 red, anything unrated grey.
  */
 export function ratingBandColour(rating: number | null | undefined): string {
   if (rating === null || rating === undefined || !Number.isFinite(rating)) return RATING_BAND_NONE;
   // Ratings print to one decimal; band at that precision so a printed 7.5 is
-  // always green and a printed 6.5 always yellow.
+  // always in the band its printed value names (5.95 prints 6.0, so it is yellow).
   const r = Math.round(rating * 10) / 10;
   for (const band of RATING_BANDS) if (r >= band.min) return band.colour;
   return RATING_BAND_NONE;
