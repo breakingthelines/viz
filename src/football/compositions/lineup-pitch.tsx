@@ -660,6 +660,10 @@ const RING_LABEL_GAP_PX = 4;
 const RING_GREY = '#888888';
 
 /** Builder slot sizes in viewBox units, from the measured px-per-unit. */
+function isPortraitOrientation(orientation: PitchOrientation): boolean {
+  return orientation === 'portrait' || orientation === 'portrait-down';
+}
+
 function ringGeometry(rootPx: number, pxPerUnit: number) {
   if (!(pxPerUnit > 0) || !(rootPx > 0)) {
     // Before the first measure (server render, first paint): proportional
@@ -1158,6 +1162,27 @@ export function LineupPitch({
   // other consumer: the editor's builder, the published reader and Match
   // Centre have no card above them, so they resolve to the same `'width'` /
   // `7` they always have. An explicit prop still wins in either case.
+  // The overlay box's rendered size. The pitch SVG letterboxes its viewBox
+  // inside its CSS box (xMidYMid meet), so overlay positions are mapped through
+  // the real box rather than assumed to fill it.
+  const overlayBoxRef = useRef<HTMLDivElement>(null);
+  const [overlayBox, setOverlayBox] = useState({ w: 0, h: 0 });
+  const hasOverlay = Boolean(renderOverlay);
+  useLayoutEffect(() => {
+    const el = overlayBoxRef.current;
+    if (!el || !hasOverlay) return;
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      setOverlayBox((prev) =>
+        prev.w === r.width && prev.h === r.height ? prev : { w: r.width, h: r.height }
+      );
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasOverlay]);
   const inCard = useLineupFrame() !== null;
   const fit = fitRaw ?? (inCard ? 'height' : 'width');
   const pitchPadding = pitchPaddingRaw ?? (inCard ? 0 : 7);
@@ -1219,7 +1244,15 @@ export function LineupPitch({
       markerSizeRaw !== undefined ? markerSizeRaw * 2 : TILE_PHOTO_FRACTION * (200 / 3);
     return pxPerUnit > 0 ? Math.max(design, TILE_MIN_PHOTO_PX / pxPerUnit) : design;
   })();
-  const ring = ringGeometry(rootPx, pxPerUnit);
+  // The px per viewBox unit the SVG is really drawn at. `pxPerUnit` assumes
+  // the drawing fills the box's width, but the box is a fixed 3:2 (or 2:3) and
+  // the viewBox is not, so the drawing can be height-bound and letterboxed.
+  // Used only by the builder (ring sizes, hit areas), so published markers keep
+  // the sizes they have always had.
+  const boxAspect = isPortraitOrientation(orientation) ? 2 / 3 : 3 / 2;
+  const fitPxPerUnit =
+    pxPerUnit > 0 ? Math.min(pxPerUnit, rootPx / boxAspect / (unitFrame.maxY - unitFrame.minY)) : 0;
+  const ring = ringGeometry(rootPx, fitPxPerUnit);
   const markerSize = isTile
     ? finitePositive(tilePhoto / 2, 2.96)
     : isRing
@@ -1334,7 +1367,7 @@ export function LineupPitch({
   }
   // Hit area floor for editable markers, in viewBox units.
   const hitRadius = (base: number) =>
-    editable && pxPerUnit > 0 ? Math.max(base, EDITABLE_HIT_PX / 2 / pxPerUnit) : base;
+    editable && fitPxPerUnit > 0 ? Math.max(base, EDITABLE_HIT_PX / 2 / fitPxPerUnit) : base;
 
   // Drag-to-swap is opt-in and purely additive: without `onSlotsSwap`, filled
   // markers behave exactly as they did before this feature existed (a plain
@@ -1419,20 +1452,32 @@ export function LineupPitch({
     if (!renderOverlay) return pitch;
     const frameW = unitFrame.maxX - unitFrame.minX;
     const frameH = unitFrame.maxY - unitFrame.minY;
+    const { w, h } = overlayBox;
+    const measured = w > 0 && h > 0;
+    // viewBox units -> px inside the box, with the meet letterbox offsets.
+    const scale = measured ? Math.min(w / frameW, h / frameH) : 0;
+    const offsetX = measured ? (w - frameW * scale) / 2 : 0;
+    const offsetY = measured ? (h - frameH * scale) / 2 : 0;
     const overlay: LineupPitchOverlay = {
       pointFor: (index) => {
         const slot = slots[index];
         if (!slot) return { left: 50, top: 50 };
         const p = toScreen(finite(slot.x), finite(slot.y), orientation, true);
+        if (!measured) {
+          return {
+            left: ((p.x - unitFrame.minX) / frameW) * 100,
+            top: ((p.y - unitFrame.minY) / frameH) * 100,
+          };
+        }
         return {
-          left: ((p.x - unitFrame.minX) / frameW) * 100,
-          top: ((p.y - unitFrame.minY) / frameH) * 100,
+          left: ((offsetX + (p.x - unitFrame.minX) * scale) / w) * 100,
+          top: ((offsetY + (p.y - unitFrame.minY) * scale) / h) * 100,
         };
       },
-      markerRadiusPx: pxPerUnit > 0 ? markerSize * pxPerUnit : 0,
+      markerRadiusPx: measured ? markerSize * scale : markerSize * fitPxPerUnit,
     };
     return (
-      <div data-slot="lineup-pitch-overlay-box" className="relative">
+      <div ref={overlayBoxRef} data-slot="lineup-pitch-overlay-box" className="relative">
         {pitch}
         <div className="pointer-events-none absolute inset-0">{renderOverlay(overlay)}</div>
       </div>

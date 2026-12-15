@@ -5,6 +5,13 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.1]
+
+### Fixed
+
+- `renderOverlay` positions: the pitch SVG letterboxes its viewBox inside its 3:2 (or 2:3) box, so slot centres are now mapped through the box's measured size and the letterbox offsets. Before, the builder's action ring sat up to 50px off its player.
+- `markerStyle: 'ring'` sizes and editable hit areas use the scale the pitch is really drawn at, so a 44px hit area stays 44px when the drawing is height-bound. Published markers are unchanged.
+
 ## [0.52.0]
 
 ### Added
