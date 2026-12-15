@@ -37,11 +37,42 @@ export const LINEUP_SHARE_RATIO_LABELS: Record<LineupShareRatio, string> = {
 
 /** Average glyph width of the semibold title at -0.08em tracking, in em. */
 const TITLE_EM_PER_CHAR = 0.5;
+/** Average glyph width of a semibold surname at -0.04em tracking, in em. */
+const NAME_EM_PER_CHAR = 0.56;
 
-function fitTitleSize(title: string, maxWidth: number, size: number): number {
-  const natural = title.length * TITLE_EM_PER_CHAR * size;
-  if (natural <= maxWidth || title.length === 0) return size;
-  return Math.max(size * 0.45, maxWidth / (title.length * TITLE_EM_PER_CHAR));
+/**
+ * Line height of the title and the names, in em. At 1 the line box is the
+ * font size, and with `overflow: hidden` on the title that cut every
+ * descender (the "g" of "Eng" lost its tail). 1.2 holds Inter's whole
+ * ascent and descent inside the line box.
+ */
+export const LINEUP_SHARE_LINE_HEIGHT = 1.2;
+
+/** Smallest the title is allowed to get, as a share of its full size. */
+const TITLE_MIN_SCALE = 0.4;
+
+/**
+ * The title's size and line count. A title that fits on one line at full size
+ * keeps it. A longer one wraps to two lines at word breaks, shrinking only as
+ * far as it must for its longest word to fit the box, and below the floor it
+ * takes a third line rather than shrink further. It is never cut short.
+ */
+function fitTitle(title: string, maxWidth: number, size: number): { size: number; lines: number } {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { size, lines: 1 };
+  const em = (text: string) => text.length * TITLE_EM_PER_CHAR;
+  const whole = em(title.trim());
+  if (whole * size <= maxWidth) return { size, lines: 1 };
+  const longest = Math.max(...words.map(em));
+  const floor = size * TITLE_MIN_SCALE;
+  // A single word too long for the box: one line, as large as fits.
+  if (words.length === 1) return { size: Math.max(floor, maxWidth / longest), lines: 1 };
+  for (const lines of [2, 3]) {
+    // Wrapping wastes up to a word's width on each line, so allow for it.
+    const fitted = Math.min(size, maxWidth / longest, (maxWidth * lines) / (whole + longest));
+    if (fitted >= floor || lines === 3) return { size: Math.max(fitted, floor), lines };
+  }
+  return { size: floor, lines: 3 };
 }
 
 /**
@@ -49,7 +80,12 @@ function fitTitleSize(title: string, maxWidth: number, size: number): number {
  * (3478:10945) is 1000x1200 and every number below is that frame's, scaled by
  * `k` (the short side over 1000) so type keeps its proportion on every ratio.
  */
-export function lineupShareLayout(ratio: LineupShareRatio, playerCount = 11, title = '') {
+export function lineupShareLayout(
+  ratio: LineupShareRatio,
+  playerCount = 11,
+  title = '',
+  surnames: readonly string[] = []
+) {
   const { width, height } = LINEUP_SHARE_CARD_SIZE[ratio];
   const k = Math.min(width, height) / 1000;
   const landscape = width > height;
@@ -57,21 +93,31 @@ export function lineupShareLayout(ratio: LineupShareRatio, playerCount = 11, tit
   const logoWidth = 220 * k;
   const baseTitleSize = 121.662 * k * (landscape ? 0.8 : 1);
   // The title box runs from its left edge to the right margin. A long title
-  // shrinks (down to 45%) so it reads whole; below that it ends in an ellipsis.
+  // wraps at word breaks and shrinks only as far as it must (see fitTitle).
   const titleLeft = landscape ? margin * 2.5 : width * 0.247;
   const titleMaxWidth = landscape ? width * 0.55 : width - titleLeft - margin;
-  const titleSize = fitTitleSize(title, titleMaxWidth, baseTitleSize);
+  const { size: titleSize, lines: titleLines } = fitTitle(title, titleMaxWidth, baseTitleSize);
   // The XI column sits right, centred vertically, 24 gap between 44px names.
   const rows = Math.max(1, playerCount);
   const rowGap = 24 * k;
   const nameSize = 44 * k;
-  const natural = rows * nameSize + (rows - 1) * rowGap;
+  const lineBox = nameSize * LINEUP_SHARE_LINE_HEIGHT;
+  const natural = rows * lineBox + (rows - 1) * rowGap;
   // It must fit between the club name (top right) and the title band. The
   // logo sits top left, beside the column, so it does not constrain it.
   const top = margin * 4;
-  const bottom = titleSize * 1.5 + margin;
+  const titleBand = titleLines * titleSize * LINEUP_SHARE_LINE_HEIGHT;
+  const bottom = titleBand + margin * 2;
   const room = Math.max(1, height - top - bottom);
-  const fit = Math.min(1, room / natural);
+  // The column also keeps to the right half, so a long surname never runs
+  // off the card's right edge or into the title's side of it.
+  const nameMaxWidth = width * (landscape ? 0.4 : 0.55) - margin;
+  const longest = Math.max(1, ...surnames.map((n) => n.length * NAME_EM_PER_CHAR));
+  const fit = Math.min(1, room / natural, nameMaxWidth / (longest * nameSize));
+  // Centred on the card, as in the Figma frame, unless a tall title band
+  // would reach it: then it sits just above the band.
+  const column = natural * fit;
+  const xiCentre = Math.max(top + column / 2, Math.min(height / 2, height - bottom - column / 2));
   return {
     width,
     height,
@@ -80,10 +126,15 @@ export function lineupShareLayout(ratio: LineupShareRatio, playerCount = 11, tit
     margin,
     logoWidth,
     titleSize,
+    titleLines,
     titleLeft,
     titleMaxWidth,
     nameSize: nameSize * fit,
-    numberSize: 20 * k * fit,
+    nameMaxWidth,
+    xiCentre,
+    // Owner: the numbers were too small to read in the preview. 28 on a 44
+    // name is still clearly the smaller type.
+    numberSize: 28 * k * fit,
     rowGap: rowGap * fit,
     clubSize: 16 * k * 1.5,
     edgeSize: 16 * k,
@@ -104,8 +155,34 @@ export interface LineupShareCardProps {
   numberColor?: string;
   heroImageUrl?: string;
   heroFocalPoint?: LineupCardFocalPoint;
+  /**
+   * The artwork a card with no photo shows: the same page doodle BTL's
+   * magazine issues use when an issue has no cover photo (design-system
+   * `FaceDOM`'s cover), over the same page tone and scrim. A host-served
+   * path, as it is for the magazine; defaults to {@link LINEUP_SHARE_PLACEHOLDER_URL}.
+   */
+  placeholderImageUrl?: string;
   className?: string;
 }
+
+/**
+ * The squad numbers' colour on the card. The card is always dark (a photo
+ * under the type, or the empty-issue artwork), so a kit number colour too dark
+ * to read on it, such as England's navy on white shirts, falls back to white.
+ */
+export function shareNumberColor(color: string | undefined): string {
+  const hex = /^#?([0-9a-f]{6})$/i.exec(color?.trim() ?? '')?.[1];
+  if (!hex) return color ?? 'white';
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance < 0.18 ? 'white' : `#${hex}`;
+}
+
+/** Where BTL's hosts serve the magazine's page doodle (design-system `FaceDOM`). */
+export const LINEUP_SHARE_PLACEHOLDER_URL = '/textures/mag-doodle.png';
 
 const SEMIBOLD = 600;
 
@@ -117,8 +194,8 @@ const SEMIBOLD = 600;
  * formation footer.
  *
  * Laid out in px at the ratio's export size ({@link LINEUP_SHARE_CARD_SIZE}),
- * so the host captures it at exactly that size. A card with no photo falls
- * back to the card ground.
+ * so the host captures it at exactly that size. A card with no photo shows
+ * the empty magazine issue's artwork (see `placeholderImageUrl`).
  */
 export function LineupShareCard({
   ratio = '2:3',
@@ -130,9 +207,11 @@ export function LineupShareCard({
   numberColor = 'white',
   heroImageUrl,
   heroFocalPoint,
+  placeholderImageUrl = LINEUP_SHARE_PLACEHOLDER_URL,
   className,
 }: LineupShareCardProps) {
-  const L = lineupShareLayout(ratio, players.length, title);
+  const names = players.map((p) => surname(p.name));
+  const L = lineupShareLayout(ratio, players.length, title, names);
   const x = Math.min(1, Math.max(0, finite(heroFocalPoint?.x ?? 0.5))) * 100;
   const y = Math.min(1, Math.max(0, finite(heroFocalPoint?.y ?? 0.5))) * 100;
   const base: CSSProperties = {
@@ -155,7 +234,7 @@ export function LineupShareCard({
         fontFamily: BLOCK_FONT_STACK,
       }}
     >
-      {heroImageUrl && (
+      {heroImageUrl ? (
         <img
           src={heroImageUrl}
           alt=""
@@ -169,6 +248,35 @@ export function LineupShareCard({
             objectPosition: `${x}% ${y}%`,
           }}
         />
+      ) : (
+        // The empty magazine issue (design-system FaceDOM's cover with no
+        // photo): page tone with its soft top light, the doodle at half
+        // strength, then the same 35% scrim the cover lays over its art.
+        <div
+          data-slot="share-placeholder"
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'radial-gradient(120% 80% at 50% -10%, rgba(60,60,66,0.45), #1f1f1f 72%), #1f1f1f',
+          }}
+        >
+          <img
+            src={placeholderImageUrl}
+            alt=""
+            draggable={false}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              opacity: 0.5,
+            }}
+          />
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.35)' }} />
+        </div>
       )}
 
       <BtlMark
@@ -238,7 +346,7 @@ export function LineupShareCard({
         style={{
           position: 'absolute',
           right: L.margin,
-          top: '50%',
+          top: L.xiCentre,
           transform: 'translateY(-50%)',
           margin: 0,
           padding: 0,
@@ -249,7 +357,7 @@ export function LineupShareCard({
           gap: L.rowGap,
         }}
       >
-        {players.map((p) => (
+        {players.map((p, i) => (
           <li
             key={p.id}
             data-slot="share-player"
@@ -260,7 +368,7 @@ export function LineupShareCard({
               gap: 8 * L.k,
               fontSize: L.nameSize,
               letterSpacing: '-0.04em',
-              lineHeight: 1,
+              lineHeight: LINEUP_SHARE_LINE_HEIGHT,
             }}
           >
             {p.shirtNumber !== undefined && (
@@ -268,14 +376,14 @@ export function LineupShareCard({
                 data-slot="share-number"
                 style={{
                   fontSize: L.numberSize,
-                  color: numberColor,
+                  color: shareNumberColor(numberColor),
                   letterSpacing: '-0.03em',
                 }}
               >
                 {p.shirtNumber}
               </span>
             )}
-            <span>{surname(p.name)}</span>
+            <span>{names[i]}</span>
             {p.isCaptain && (
               <span
                 data-slot="share-captain"
@@ -296,13 +404,15 @@ export function LineupShareCard({
           position: 'absolute',
           left: L.titleLeft,
           bottom: L.margin,
-          maxWidth: L.titleMaxWidth,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
+          width: L.titleMaxWidth,
+          // Wraps at word breaks, never inside a word, and is never cut: see
+          // fitTitle for how the size and line count are chosen.
+          whiteSpace: 'normal',
+          overflowWrap: 'normal',
+          wordBreak: 'normal',
           fontSize: L.titleSize,
           letterSpacing: '-0.08em',
-          lineHeight: 1,
+          lineHeight: LINEUP_SHARE_LINE_HEIGHT,
         }}
       >
         {title}

@@ -33,7 +33,10 @@ export {
   LINEUP_SHARE_CARD_SIZE,
   LINEUP_SHARE_RATIOS,
   LINEUP_SHARE_RATIO_LABELS,
+  LINEUP_SHARE_LINE_HEIGHT,
+  LINEUP_SHARE_PLACEHOLDER_URL,
   lineupShareLayout,
+  shareNumberColor,
 } from './football/compositions/index';
 export type {
   ShotMapProps,

@@ -8,6 +8,7 @@ import {
   LEADING_SLIDE_ID,
   LINEUP_CARD_VARIANTS,
   LINEUP_CARD_VIEW_SCALE_VAR,
+  lineupShareVariant,
   type LineupCardSlide,
   type LineupCardVariant,
   type LineupCardViewData,
@@ -338,10 +339,11 @@ export const VerifyTrackEndsAreFlush: Story = {
 
     const views = viewsOf(canvasElement);
     const snapOf = (view: HTMLElement) => getComputedStyle(view).scrollSnapAlign;
-    await expect(snapOf(views[0]!), 'the first slide snaps to the start').toContain('start');
-    await expect(snapOf(views.at(-1)!), 'the last slide snaps to the end').toContain('end');
-    for (const middle of views.slice(1, -1)) {
-      await expect(snapOf(middle), 'every slide between them still centres').toContain('center');
+    // Every slide is one full turn of the track and centres, the ends too.
+    const trackBox = trackOf(canvasElement).getBoundingClientRect();
+    for (const view of views) {
+      await expect(snapOf(view), 'every slide centres').toContain('center');
+      await expect(Math.round(view.getBoundingClientRect().width)).toBe(Math.round(trackBox.width));
     }
 
     // Measured, not merely declared: pick a middle slide and it lands in the
@@ -401,18 +403,9 @@ export const VerifyRestingAtTheStartSelectsTheFirstSlide: Story = {
       'the first slide must start at the container’s edge, on a wide column too'
     ).toBe(0);
 
-    // The premise: at rest, slide two really is nearer the middle of the
-    // viewport than slide one. Without this the story would pass on the old
-    // rule too, and prove nothing.
-    const middle = track.getBoundingClientRect().left + track.clientWidth / 2;
-    const centreOf = (view: HTMLElement) => {
-      const box = view.getBoundingClientRect();
-      return box.left + box.width / 2;
-    };
-    await expect(
-      Math.abs(centreOf(views[1]!) - middle),
-      'this track must be wide enough for the midpoint rule to pick the wrong slide'
-    ).toBeLessThan(Math.abs(centreOf(views[0]!) - middle));
+    // (Slides are the track's full width, so at rest the second slide is
+    // wholly out of view; what this still pins is that coming back to the
+    // start reports the first slide.)
 
     // Move the track away and let it come back to the very start.
     //
@@ -1143,5 +1136,85 @@ export const VerifyOrdinarySurnamesArePrintedInFull: Story = {
     // And the fit contract still holds: no chip overlaps another, every chip
     // contains its own text, nothing leaves the pitch.
     assertChipGeometry(svg, chips);
+  },
+};
+
+/**
+ * The slide showing is the large one, centred, and nothing else is in view.
+ *
+ * The owner's report: with a full-width plate leading and one share card
+ * after it, swiping to the card left the card small and off to the right
+ * while the plate stayed big and cut off at the left edge. Each slide is now
+ * one full turn of the track, so the selected slide is centred and its
+ * neighbours wait outside the track, dimmed and smaller.
+ */
+export const VerifyActiveSlideIsLargeAndCentred: Story = {
+  args: { data: DATA },
+  render: () => (
+    <div style={{ width: 560 }}>
+      <LineupCardCarousel
+        data={{ ...DATA, title: 'Eng' }}
+        variants={[lineupShareVariant('2:3')]}
+        viewScale={0.42}
+        leadingSlide={{
+          label: 'The lineup',
+          content: (
+            <div
+              data-testid="leading-plate"
+              style={{ width: '100%', height: 420, background: '#222' }}
+            />
+          ),
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const track = trackOf(canvasElement);
+    const views = viewsOf(canvasElement);
+    const box = () => track.getBoundingClientRect();
+    const frameOf = (view: HTMLElement) =>
+      view.querySelector<HTMLElement>('[data-slot="lineup-card-frame"]')!.getBoundingClientRect();
+    await userEvent.click(pillsOf(canvasElement)[1]!);
+    await waitFor(async () => {
+      await expect(views[1]!.dataset.active).toBe('true');
+      const card = frameOf(views[1]!);
+      await expect(
+        Math.abs(card.left + card.width / 2 - (box().left + box().width / 2)),
+        'the selected card is centred in the track'
+      ).toBeLessThan(2);
+      // The plate is wholly outside the track, not half in view.
+      const plate = views[0]!.getBoundingClientRect();
+      await expect(plate.right).toBeLessThanOrEqual(box().left + 1);
+    });
+    // Drawn at the host's scale: 1620 tall at 1200/1620 * 0.42 = 504.
+    await expect(Math.round(frameOf(views[1]!).height)).toBe(504);
+    // Back to the plate: it is centred and the card is out of view.
+    await userEvent.click(pillsOf(canvasElement)[0]!);
+    await waitFor(async () => {
+      await expect(views[0]!.dataset.active).toBe('true');
+      await expect(views[1]!.getBoundingClientRect().left).toBeGreaterThanOrEqual(box().right - 1);
+    });
+  },
+};
+
+/** A card wider than the track is drawn as wide as the track, never clipped. */
+export const VerifyCardNeverWiderThanTheTrack: Story = {
+  args: { data: DATA },
+  render: () => (
+    <div style={{ width: 342 }}>
+      <LineupCardCarousel data={DATA} variants={[lineupShareVariant('16:9')]} viewScale={0.42} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const track = trackOf(canvasElement);
+    const frame = canvasElement.querySelector<HTMLElement>('[data-slot="lineup-card-frame"]')!;
+    await waitFor(async () => {
+      await expect(frame.getBoundingClientRect().width).toBeLessThanOrEqual(
+        track.clientWidth + 0.5
+      );
+    });
+    // 16:9 keeps its ratio when held to the track.
+    const r = frame.getBoundingClientRect();
+    await expect(r.width / r.height).toBeCloseTo(16 / 9, 1);
   },
 };
