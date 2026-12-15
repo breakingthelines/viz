@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '#/lib/utils';
-import { ratingBandColour, ratingBandInk, ratingColour } from '../brand/colour';
+import { formatRating, ratingBandColour, ratingBandInk, ratingColour } from '../brand/colour';
 import { BLOCK_FONT_STACK } from '#/football/lib/font';
 import { finite } from '#/football/lib/finite';
 import type { EntityLink } from './stat-metric';
@@ -269,7 +269,7 @@ export function formBarAccessibleName(match: FormChartMatch): string {
     `${RESULT_LABEL[match.result]} ${match.score} vs ${match.opponent.label}`,
     VENUE_LABEL[match.venue],
     ...(match.team ? [`for ${match.team.label}`] : []),
-    `rating ${match.rating.toFixed(1)}`,
+    `rating ${formatRating(match.rating)}`,
   ];
   if (match.goals > 0) parts.push(`${match.goals} goal${match.goals === 1 ? '' : 's'}`);
   if (match.assists > 0) parts.push(`${match.assists} assist${match.assists === 1 ? '' : 's'}`);
@@ -639,9 +639,9 @@ function FormBar({
         <>
           <rect
             data-slot="form-value-box"
-            x={cx - 17}
+            x={cx - 19}
             y={top - 22}
-            width={34}
+            width={38}
             height={18}
             rx={4}
             fill={colour}
@@ -654,12 +654,12 @@ function FormBar({
             fontWeight={600}
             fill={ratingBandInk(match.rating)}
           >
-            {match.rating.toFixed(1)}
+            {formatRating(match.rating)}
           </text>
         </>
       ) : (
         <text x={cx} y={top - 8} textAnchor="middle" fontSize={13} fontWeight={700} fill={WHITE}>
-          {match.rating.toFixed(1)}
+          {formatRating(match.rating)}
         </text>
       )}
       {marker && (

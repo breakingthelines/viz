@@ -1,3 +1,4 @@
+import { formatRating } from '../../brand/colour';
 import { TABULAR, useBlockLayout, useBlockSkin } from '../skin/index';
 
 /**
@@ -111,7 +112,7 @@ export function PlayerFormBars({
                     color: above ? 'var(--btl-block-ink-1)' : 'var(--btl-block-ink-3)',
                   }}
                 >
-                  {b.rating.toFixed(1)}
+                  {formatRating(b.rating)}
                 </span>
               ) : null}
               {b.rating !== null ? (

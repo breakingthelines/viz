@@ -86,20 +86,30 @@ describe('ratingColour', () => {
 });
 
 describe('ratingBandColour', () => {
-  it('maps the band edges', async () => {
+  it('bands the raw value', async () => {
     const { ratingBandColour } = await import('./colour');
-    expect(ratingBandColour(8.4)).toBe('#19bf00');
-    expect(ratingBandColour(8)).toBe('#19bf00');
-    expect(ratingBandColour(7.99)).toBe('#19bf00'); // prints 8.0
-    expect(ratingBandColour(7.94)).toBe('#128c00');
-    expect(ratingBandColour(7)).toBe('#128c00');
-    expect(ratingBandColour(6.99)).toBe('#128c00'); // prints 7.0
-    expect(ratingBandColour(6.94)).toBe('#d9b800');
+    expect(ratingBandColour(8.4)).toBe('#00bfb9');
+    expect(ratingBandColour(8)).toBe('#00bfb9');
+    expect(ratingBandColour(7.99)).toBe('#19bf00');
+    expect(ratingBandColour(7)).toBe('#19bf00');
+    expect(ratingBandColour(6.99)).toBe('#d9b800');
     expect(ratingBandColour(6)).toBe('#d9b800');
-    expect(ratingBandColour(5.99)).toBe('#d9b800'); // prints 6.0
-    expect(ratingBandColour(5.94)).toBe('#bf0000');
+    expect(ratingBandColour(5.99)).toBe('#bf0000');
+    expect(ratingBandColour(5.96)).toBe('#bf0000');
     expect(ratingBandColour(undefined)).toBe('#807c7c');
     expect(ratingBandColour(NaN)).toBe('#807c7c');
+  });
+});
+
+describe('formatRating', () => {
+  it('prints two decimals', async () => {
+    const { formatRating } = await import('./colour');
+    expect(formatRating(5.96)).toBe('5.96');
+    expect(formatRating(8.2)).toBe('8.20');
+    expect(formatRating(7.19)).toBe('7.19');
+    expect(formatRating(6)).toBe('6.00');
+    expect(formatRating(undefined)).toBe('');
+    expect(formatRating(NaN)).toBe('');
   });
 });
 

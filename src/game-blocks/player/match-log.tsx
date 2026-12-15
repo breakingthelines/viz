@@ -1,3 +1,4 @@
+import { formatRating } from '../../brand/colour';
 import type { GameBlockComponentProps } from '../block-props';
 import {
   BlockFrame,
@@ -71,7 +72,9 @@ export function PlayerMatchLogBlock(props: GameBlockComponentProps<PlayerMatchLo
                     <NumCell dim={!m.goals}>{m.goals ?? 0}</NumCell>
                     <NumCell dim={!m.assists}>{m.assists ?? 0}</NumCell>
                     <span data-log-rating="" style={{ textAlign: 'right' }}>
-                      <NumCell>{typeof m.rating === 'number' ? m.rating.toFixed(1) : '–'}</NumCell>
+                      <NumCell>
+                        {typeof m.rating === 'number' ? formatRating(m.rating) : '–'}
+                      </NumCell>
                     </span>
                   </Row>
                 ))}

@@ -9,6 +9,7 @@ export {
   ratingColour,
   ratingBandColour,
   ratingBandInk,
+  formatRating,
   RATING_BANDS,
   RATING_BAND_NONE,
 } from './colour';

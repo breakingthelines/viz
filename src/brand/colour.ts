@@ -69,17 +69,13 @@ export function ratingColour(r: number): string {
 
 /**
  * Rating bands for the Form chart (owner bands, 15 Dec 2026). Lower edge
- * inclusive, best band first: 8.0 and up light green, 7.0 to 7.99 dark green,
- * 6.0 to 6.99 yellow, under 6.0 red. A rating with no value is grey.
- *
- * Light green, yellow and red are the DS rating tokens (`--color-rating-good`,
- * `--color-rating-mid`, `--color-rating-low`). The DS has no dark green, so
- * `#128c00` is the light green at about three quarters of its lightness: same
- * hue, a step down.
+ * inclusive, best band first: 8.0 and up teal, 7.0 to 7.99 green, 6.0 to 6.99
+ * yellow, under 6.0 red. A rating with no value is grey. Every colour is a DS
+ * rating token (`--color-rating-top`, `-good`, `-mid`, `-low`).
  */
 export const RATING_BANDS = [
-  { min: 8, colour: '#19bf00', name: 'top' },
-  { min: 7, colour: '#128c00', name: 'good' },
+  { min: 8, colour: '#00bfb9', name: 'top' },
+  { min: 7, colour: '#19bf00', name: 'good' },
   { min: 6, colour: '#d9b800', name: 'mid' },
   { min: -Infinity, colour: '#bf0000', name: 'low' },
 ] as const;
@@ -89,23 +85,30 @@ export const RATING_BAND_NONE = '#807c7c';
 
 /**
  * Ink on a band's value box: white on every band, as Gab draws it (Figma
- * 3808:9470). White contrast: 6.5:1 on red, 4.4:1 on dark green, 2.5:1 on light
- * green and 1.9:1 on yellow. Kept as a function so a host can still branch on
- * the rating.
+ * 3808:9470). White contrast: 6.5:1 on red, 2.5:1 on green, 2.3:1 on teal and
+ * 1.9:1 on yellow. Kept as a function so a host can still branch on the rating.
  */
 export function ratingBandInk(_rating: number | null | undefined): string {
   return '#ffffff';
 }
 
 /**
- * The band colour for a match rating: 8.0+ light green, 7.0 to 7.99 dark
- * green, 6.0 to 6.99 yellow, under 6.0 red, anything unrated grey.
+ * A provider match rating as printed: two decimals, 5.96 to "5.96", 8.2 to
+ * "8.20". The band follows the raw value, so what prints never contradicts
+ * the colour. Not for fan grades (BTL's own 1 to 10), which are a different
+ * scale.
+ */
+export function formatRating(rating: number | null | undefined): string {
+  if (rating === null || rating === undefined || !Number.isFinite(rating)) return '';
+  return rating.toFixed(2);
+}
+
+/**
+ * The band colour for a match rating, from the raw value: 8.0+ teal, 7.0 to
+ * 7.99 green, 6.0 to 6.99 yellow, under 6.0 red, anything unrated grey.
  */
 export function ratingBandColour(rating: number | null | undefined): string {
   if (rating === null || rating === undefined || !Number.isFinite(rating)) return RATING_BAND_NONE;
-  // Ratings print to one decimal; band at that precision so a printed 7.5 is
-  // always in the band its printed value names (5.95 prints 6.0, so it is yellow).
-  const r = Math.round(rating * 10) / 10;
-  for (const band of RATING_BANDS) if (r >= band.min) return band.colour;
+  for (const band of RATING_BANDS) if (rating >= band.min) return band.colour;
   return RATING_BAND_NONE;
 }
