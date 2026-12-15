@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '#/lib/utils';
-import { ratingColour } from '../brand/colour';
+import { ratingBandColour, ratingBandInk, ratingColour } from '../brand/colour';
 import { BLOCK_FONT_STACK } from '#/football/lib/font';
 import { finite } from '#/football/lib/finite';
 import type { EntityLink } from './stat-metric';
@@ -104,6 +104,22 @@ export interface FormChartProps {
   latestClubMinimum?: number;
   /** Wraps the chart in its own card chrome (border, background, margin, padding). Defaults to `false` so a host panel that already supplies card chrome does not get a card inside a card. */
   framed?: boolean;
+  /**
+   * How a bar is coloured. `ramp` (default) is the profile ramp from grey to
+   * red. `band` is Gab's Overview form (3808:9470): four rating bands
+   * ({@link ratingBandColour}), a value box above each bar, a dashed line at
+   * the window's average rating, and the score as "5-1 (H)" under the bar.
+   */
+  colourMode?: FormChartColourMode;
+}
+
+export type FormChartColourMode = 'ramp' | 'band';
+
+/** The y of the average-rating line, in viewBox units (band mode). */
+export function formChartAverageY(matches: readonly FormChartMatch[], yDomain: [number, number]) {
+  if (matches.length === 0) return undefined;
+  const mean = matches.reduce((s, m) => s + m.rating, 0) / matches.length;
+  return ratingToY(Math.min(Math.max(mean, yDomain[0]), yDomain[1]), yDomain);
 }
 
 /**
@@ -281,6 +297,7 @@ export function FormChart({
   onOlder,
   latestClubMinimum = DEFAULT_LATEST_CLUB_MINIMUM,
   framed = false,
+  colourMode = 'ramp',
 }: FormChartProps) {
   // Tracked as "how far back from the newest match" rather than an absolute
   // index, so the window stays visually put when `matches` grows at the
@@ -453,6 +470,19 @@ export function FormChart({
               vectorEffect="non-scaling-stroke"
             />
           ))}
+          {colourMode === 'band' && visible.length > 0 && (
+            <line
+              data-slot="form-average-line"
+              x1={0}
+              x2={VB_W}
+              y1={formChartAverageY(visible, yDomain)}
+              y2={formChartAverageY(visible, yDomain)}
+              stroke="white"
+              strokeOpacity={0.5}
+              strokeDasharray="4 4"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
           {visible.map((m, i) => (
             <FormBar
               key={m.id}
@@ -461,10 +491,11 @@ export function FormChart({
               width={barWidth}
               top={ratingToY(m.rating, yDomain)}
               baselineY={baselineY}
+              colourMode={colourMode}
             />
           ))}
         </svg>
-        <FormLabels matches={visible} windowSize={windowSize} />
+        <FormLabels matches={visible} windowSize={windowSize} colourMode={colourMode} />
       </div>
     </figure>
   );
@@ -526,14 +557,17 @@ function FormBar({
   width,
   top,
   baselineY,
+  colourMode,
 }: {
   match: FormChartMatch;
   x: number;
   width: number;
   top: number;
   baselineY: number;
+  colourMode: FormChartColourMode;
 }) {
-  const colour = ratingColour(match.rating);
+  const band = colourMode === 'band';
+  const colour = band ? ratingBandColour(match.rating) : ratingColour(match.rating);
   const cx = x + width / 2;
   const inset = Math.min(7, width / 4);
   const marker = goalAssistMarker(match.goals, match.assists);
@@ -559,9 +593,33 @@ function FormBar({
   );
   const numerals = (
     <g aria-hidden="true" pointerEvents="none">
-      <text x={cx} y={top - 8} textAnchor="middle" fontSize={13} fontWeight={700} fill={WHITE}>
-        {match.rating.toFixed(1)}
-      </text>
+      {band ? (
+        <>
+          <rect
+            data-slot="form-value-box"
+            x={cx - 17}
+            y={top - 22}
+            width={34}
+            height={18}
+            rx={4}
+            fill={colour}
+          />
+          <text
+            x={cx}
+            y={top - 9}
+            textAnchor="middle"
+            fontSize={12}
+            fontWeight={600}
+            fill={ratingBandInk(match.rating)}
+          >
+            {match.rating.toFixed(1)}
+          </text>
+        </>
+      ) : (
+        <text x={cx} y={top - 8} textAnchor="middle" fontSize={13} fontWeight={700} fill={WHITE}>
+          {match.rating.toFixed(1)}
+        </text>
+      )}
       {marker && (
         <text
           x={cx}
@@ -634,7 +692,15 @@ function FormClubs({ segments, windowSize }: { segments: FormClubSegment[]; wind
  * (`PAD_L`, one window slot per column) as percentages, so each label sits
  * under its bar at any width.
  */
-function FormLabels({ matches, windowSize }: { matches: FormChartMatch[]; windowSize: number }) {
+function FormLabels({
+  matches,
+  windowSize,
+  colourMode,
+}: {
+  matches: FormChartMatch[];
+  windowSize: number;
+  colourMode: FormChartColourMode;
+}) {
   const inset = `${(PAD_L / VB_W) * 100}%`;
   return (
     <ol
@@ -647,7 +713,7 @@ function FormLabels({ matches, windowSize }: { matches: FormChartMatch[]; window
       }}
     >
       {matches.map((m) => (
-        <FormLabel key={m.id} match={m} />
+        <FormLabel key={m.id} match={m} colourMode={colourMode} />
       ))}
     </ol>
   );
@@ -677,7 +743,14 @@ const LINK_HOVER =
  * short form does not fit, and the full name stays in the tooltip and the
  * accessible name. Plain text at rest, BTL red on hover when it links.
  */
-function FormLabel({ match }: { match: FormChartMatch }) {
+function FormLabel({
+  match,
+  colourMode,
+}: {
+  match: FormChartMatch;
+  colourMode: FormChartColourMode;
+}) {
+  const band = colourMode === 'band';
   const sources = match.opponent.crestSources ?? [];
   const [crestIndex, setCrestIndex] = useState(0);
   const crest = sources[crestIndex];
@@ -721,14 +794,16 @@ function FormLabel({ match }: { match: FormChartMatch }) {
         className="mt-0.5 hidden w-full truncate text-[11px] leading-4 tabular-nums @xl:block"
         style={{ color: resultColour }}
       >
-        {`${match.result} ${match.score}, ${match.venue}`}
+        {band
+          ? `${match.score} (${match.venue})`
+          : `${match.result} ${match.score}, ${match.venue}`}
       </span>
       <span
         aria-hidden="true"
         className="mt-0.5 block w-full truncate text-[11px] leading-4 tabular-nums @xl:hidden"
         style={{ color: resultColour }}
       >
-        {match.score}
+        {band ? `${match.score} (${match.venue})` : match.score}
       </span>
     </>
   );

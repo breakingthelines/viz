@@ -9,6 +9,7 @@ import {
   computeWindowStats,
   formatWindowRange,
   formBarAccessibleName,
+  formChartAverageY,
   formChartBarWidth,
   formChartGridValues,
   formOpponentCode,
@@ -275,5 +276,40 @@ describe('FormChart render', () => {
       const text = link.replace(/<[^>]+>/g, '');
       expect(text).toBe('Valencia, rating 6.7');
     }
+  });
+});
+
+describe('FormChart band mode', () => {
+  const ms = [8.1, 7.5, 7.49, 6.5, 6.49].map((rating, i) =>
+    match({ id: `b${i}`, rating, score: '5-1', venue: i % 2 ? 'A' : 'H' })
+  );
+  const band = renderToStaticMarkup(createElement(FormChart, { matches: ms, colourMode: 'band' }));
+  const ramp = renderToStaticMarkup(createElement(FormChart, { matches: ms }));
+
+  it('colours each bar by band', () => {
+    const fills = [...band.matchAll(/data-slot="form-value-box"[^>]*fill="(#[0-9a-f]{6})"/g)].map(
+      (m) => m[1]
+    );
+    expect(fills).toEqual(['#00bfb9', '#19bf00', '#d9b800', '#d9b800', '#bf0000']);
+  });
+
+  it('draws a dashed line at the mean and labels the score with the venue', () => {
+    expect(band).toContain('data-slot="form-average-line"');
+    expect(band).toContain('stroke-dasharray="4 4"');
+    expect(band).toContain('5-1 (H)');
+    expect(band).toContain('5-1 (A)');
+  });
+
+  it('puts the average line at the mean rating', () => {
+    const mean = ms.reduce((s, m) => s + m.rating, 0) / ms.length;
+    const y = formChartAverageY(ms, [5, 10]);
+    // PAD_T 26, plot height 154 over a 5-unit domain.
+    expect(y).toBeCloseTo(26 + 154 * (1 - (mean - 5) / 5), 5);
+  });
+
+  it('leaves ramp mode unchanged', () => {
+    expect(ramp).not.toContain('form-average-line');
+    expect(ramp).not.toContain('form-value-box');
+    expect(ramp).toContain('W 5-1, H');
   });
 });

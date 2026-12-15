@@ -84,3 +84,18 @@ describe('ratingColour', () => {
     expect(ratingColour(r)).toBe(hex);
   });
 });
+
+describe('ratingBandColour', () => {
+  it('maps the band edges', async () => {
+    const { ratingBandColour } = await import('./colour');
+    expect(ratingBandColour(8.1)).toBe('#00bfb9');
+    expect(ratingBandColour(8)).toBe('#00bfb9');
+    expect(ratingBandColour(7.99)).toBe('#19bf00');
+    expect(ratingBandColour(7.5)).toBe('#19bf00');
+    expect(ratingBandColour(7.49)).toBe('#d9b800');
+    expect(ratingBandColour(6.5)).toBe('#d9b800');
+    expect(ratingBandColour(6.49)).toBe('#bf0000');
+    expect(ratingBandColour(undefined)).toBe('#807c7c');
+    expect(ratingBandColour(NaN)).toBe('#807c7c');
+  });
+});

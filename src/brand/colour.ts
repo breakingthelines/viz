@@ -66,3 +66,37 @@ export function ramp(p: number | null, target: 'subject' | 'comparison'): string
 export function ratingColour(r: number): string {
   return ramp(clamp01((r - 6) / 2) * FULL_STRENGTH_PERCENTILE, 'subject');
 }
+
+/**
+ * Rating bands for the Form chart (Gab's Player Overview, Figma 3808:9506-9544;
+ * owner thresholds, 15 Dec 2026). Lower edge inclusive, best band first. A
+ * rating with no value is grey.
+ */
+export const RATING_BANDS = [
+  { min: 8, colour: '#00bfb9', name: 'top' },
+  { min: 7.5, colour: '#19bf00', name: 'good' },
+  { min: 6.5, colour: '#d9b800', name: 'mid' },
+  { min: -Infinity, colour: '#bf0000', name: 'low' },
+] as const;
+
+/** Grey for a match with no rating (DS grey-500). */
+export const RATING_BAND_NONE = '#807c7c';
+
+/** Ink on a band's value box: dark on the teal top band, white on the rest. */
+export function ratingBandInk(rating: number | null | undefined): string {
+  return rating !== null && rating !== undefined && Number.isFinite(rating) && rating >= 8
+    ? '#0d0d0d'
+    : '#ffffff';
+}
+
+/**
+ * The band colour for a match rating: 8.0+ teal, 7.5 to 7.99 green, 6.5 to
+ * 7.49 yellow, under 6.5 red, anything unrated grey.
+ */
+export function ratingBandColour(rating: number | null | undefined): string {
+  if (rating === null || rating === undefined || !Number.isFinite(rating)) return RATING_BAND_NONE;
+  // Ratings print to one decimal; compare at that precision so 7.4999 reads as 7.5.
+  const r = Math.round(rating * 100) / 100;
+  for (const band of RATING_BANDS) if (r >= band.min) return band.colour;
+  return RATING_BAND_NONE;
+}
