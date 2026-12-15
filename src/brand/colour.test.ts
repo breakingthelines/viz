@@ -104,11 +104,11 @@ describe('ratingBandColour', () => {
 });
 
 describe('ratingBandInk', () => {
-  it('is dark on teal, green and yellow and white on red', async () => {
+  it('is white on every band, as Gab draws it', async () => {
     const { ratingBandInk } = await import('./colour');
-    expect(ratingBandInk(8.2)).toBe('#0d0d0d');
-    expect(ratingBandInk(7.6)).toBe('#0d0d0d');
-    expect(ratingBandInk(7)).toBe('#0d0d0d');
+    expect(ratingBandInk(8.2)).toBe('#ffffff');
+    expect(ratingBandInk(7.6)).toBe('#ffffff');
+    expect(ratingBandInk(7)).toBe('#ffffff');
     expect(ratingBandInk(6)).toBe('#ffffff');
   });
 });
