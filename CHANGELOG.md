@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.45.0]
+
+### Added
+
+- Orbit similarity v2: `OrbitMember` takes `confidence` (`'high' | 'medium' | 'low'`) and `levelRelation` (`'similar' | 'higher' | 'lower'`). `singleOrbitFaces` and `pairOrbitFaces` skip low-confidence members when choosing the nearest three (the dot stays), and the hover card adds "Low confidence" and "A level above" / "A level below". `faceCandidates` is the shared rule.
+
 ## [0.44.0]
 
 ### Added

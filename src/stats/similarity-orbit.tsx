@@ -26,6 +26,7 @@ import {
   orbitCardLines,
   orbitLayout,
   pairCardLines,
+  faceCandidates,
   pairOrbitLabel,
   placeCard,
   placeFaceLabel,
@@ -1878,8 +1879,7 @@ export function singleOrbitFaces(
   data: OrbitData,
   selected: string | null
 ): { id: string; role: OrbitFaceRole }[] {
-  const out = data.members
-    .filter((m) => !m.outsidePool)
+  const out = faceCandidates(data.members)
     .slice(0, 3)
     .map(({ id }) => ({ id, role: NEAR }));
   if (selected && !out.some((f) => f.id === selected) && memberIndex(data, selected) >= 0) {
@@ -2029,9 +2029,9 @@ export function pairOrbitFaces(
   if (m >= 0)
     out.push({ id: comparedId, role: { ring: comparedInk, ink: comparedInk, big: true } });
   // The pool's nearest three: someone from outside it is never one of them.
-  const pool = data.members.filter((p) => !p.outsidePool);
+  // A low-confidence member stays a dot, never one of the three.
   const outside = !!data.members[m]?.outsidePool;
-  const nearest = outside ? pool.slice(0, 3) : data.members.slice(0, 3);
+  const nearest = faceCandidates(data.members, !outside).slice(0, 3);
   nearest.forEach(({ id, rank }) => {
     if (id === comparedId) return;
     const closer = m < 0 || rank < comparedRank;
