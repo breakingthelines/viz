@@ -326,8 +326,8 @@ export const LongOpponentNames: Story = {
     expect(first?.getAttribute('title'), 'the full name stays in the tooltip').toBe('Fulham');
     const crests = Array.from(canvasElement.querySelectorAll('[data-slot="form-label"] img'));
     expect(
-      crests.every((img) => img.getBoundingClientRect().width === 0),
-      'names, not crests, when there is room'
+      crests.every((img) => img.getBoundingClientRect().width > 0),
+      'the crest leads on a wide chart too, with the name under it'
     ).toBe(true);
   },
 };
