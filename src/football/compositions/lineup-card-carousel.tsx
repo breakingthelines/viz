@@ -77,7 +77,16 @@ import {
   type LineupCardFrame,
 } from '#/football/compositions/lineup-card';
 import { LineupList } from '#/football/compositions/lineup-list';
-import { LineupCardPitch } from '#/football/compositions/lineup-card-pitch';
+import {
+  LineupCardPitch,
+  type LineupCardPitchView,
+} from '#/football/compositions/lineup-card-pitch';
+import {
+  LineupShareCard,
+  LINEUP_SHARE_CARD_SIZE,
+  LINEUP_SHARE_RATIO_LABELS,
+  type LineupShareRatio,
+} from '#/football/compositions/lineup-share-card';
 import type {
   LineupMarkerContent,
   LineupSlot,
@@ -96,6 +105,12 @@ export interface LineupCardVariant {
   id: string;
   frame: LineupCardFrame;
   body: LineupCardBody;
+  /**
+   * Set on a share-card view (Figma 3478:10945): the view is a
+   * {@link LineupShareCard} at this ratio's export size and `frame` and `body`
+   * are ignored for drawing. Unset keeps the original two-frame, two-body views.
+   */
+  ratio?: LineupShareRatio;
   /**
    * A short human-readable name for the view.
    *
@@ -219,6 +234,39 @@ export const LINEUP_CARD_VARIANTS: readonly LineupCardVariant[] = [
   },
 ] as const;
 
+/**
+ * The one card view for a share-card ratio: the Figma 3478:10945 layout at
+ * that ratio's export size. `frame` and `body` are filler (the share card
+ * draws neither); `ratio` is what selects the layout.
+ */
+export function lineupShareVariant(ratio: LineupShareRatio): LineupCardVariant {
+  const name = LINEUP_SHARE_RATIO_LABELS[ratio];
+  return {
+    id: `share-${ratio.replace(':', '-')}`,
+    frame: 'portrait',
+    body: 'list',
+    ratio,
+    label: `${ratio} ${name}`,
+    spokenLabel: `${name}, ${ratio.replace(':', ' by ')}`,
+  };
+}
+
+/**
+ * A view's true size in px, plus the multiplier that brings its long side to
+ * the gallery's 1200px reference so one `viewScale` sizes every view alike.
+ */
+export function lineupCardVariantSize(variant: LineupCardVariant): {
+  width: number;
+  height: number;
+  fit: number;
+} {
+  if (variant.ratio) {
+    const { width, height } = LINEUP_SHARE_CARD_SIZE[variant.ratio];
+    return { width, height, fit: 1200 / Math.max(width, height) };
+  }
+  return { ...LINEUP_CARD_FRAME_SIZE[variant.frame], height: 1200, fit: 1 };
+}
+
 /** Both frames are exactly 1200px tall, so one scale factor sizes either. */
 export const LINEUP_CARD_VIEW_HEIGHT = 1200;
 
@@ -262,6 +310,17 @@ export interface LineupCardViewData {
   numberColor?: string;
   /** What the pitch draws in each marker. Defaults to `'headshot'`. */
   markerContent?: LineupMarkerContent;
+  /**
+   * The pitch's look in the pitch body: `turf` draws the turf pitch, `zones`
+   * the 18-zone overlay. Absent is the dark default, so cards published
+   * without it render unchanged.
+   */
+  pitchView?: LineupCardPitchView;
+  /** Share-card views only (see {@link LineupCardVariant.ratio}): club name, top right. */
+  clubName?: string;
+  /** Share-card views only: vertical edge text, shown when both are set. */
+  competition?: string;
+  season?: string;
 }
 
 /**
@@ -282,6 +341,22 @@ export function LineupCardView({
   data: LineupCardViewData;
   className?: string;
 }) {
+  if (variant.ratio) {
+    return (
+      <LineupShareCard
+        ratio={variant.ratio}
+        title={data.title}
+        clubName={data.clubName}
+        competition={data.competition}
+        season={data.season}
+        players={data.players}
+        numberColor={data.numberColor}
+        heroImageUrl={data.heroImageUrl}
+        heroFocalPoint={data.heroFocalPoint}
+        className={className}
+      />
+    );
+  }
   return (
     <LineupCard
       frame={variant.frame}
@@ -304,6 +379,7 @@ export function LineupCardView({
           markerContent={data.markerContent}
           teamColor={data.teamColor}
           numberColor={data.numberColor}
+          pitchView={data.pitchView}
         />
       )}
     </LineupCard>
@@ -685,8 +761,8 @@ export function LineupCardCarousel({
               style={
                 slide.variant
                   ? {
-                      width: `calc(${LINEUP_CARD_FRAME_SIZE[slide.variant.frame].width}px * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale}))`,
-                      height: `calc(${LINEUP_CARD_VIEW_HEIGHT}px * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale}))`,
+                      width: `calc(${lineupCardVariantSize(slide.variant).width}px * ${lineupCardVariantSize(slide.variant).fit} * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale}))`,
+                      height: `calc(${lineupCardVariantSize(slide.variant).height}px * ${lineupCardVariantSize(slide.variant).fit} * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale}))`,
                     }
                   : undefined
               }
@@ -694,10 +770,10 @@ export function LineupCardCarousel({
               {slide.variant ? (
                 <div
                   style={{
-                    width: LINEUP_CARD_FRAME_SIZE[slide.variant.frame].width,
-                    height: LINEUP_CARD_VIEW_HEIGHT,
+                    width: lineupCardVariantSize(slide.variant).width,
+                    height: lineupCardVariantSize(slide.variant).height,
                     transformOrigin: 'top left',
-                    transform: `scale(var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale}))`,
+                    transform: `scale(calc(${lineupCardVariantSize(slide.variant).fit} * var(${LINEUP_CARD_VIEW_SCALE_VAR}, ${viewScale})))`,
                   }}
                 >
                   <LineupCardView variant={slide.variant} data={data} />
