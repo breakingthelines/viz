@@ -409,11 +409,15 @@ export function FormChart({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-6">
-          <Stat label="Average rating" value={stats.averageRating.toFixed(2)} />
-          <Stat label="Goals" value={stats.goals} />
-          <Stat label="Assists" value={stats.assists} />
-          <Stat label="Minutes" value={stats.minutes} />
+        <div className={cn('flex flex-wrap', colourMode === 'band' ? 'gap-2' : 'gap-6')}>
+          <Stat
+            label="Average rating"
+            value={stats.averageRating.toFixed(2)}
+            boxed={colourMode === 'band'}
+          />
+          <Stat label="Goals" value={stats.goals} boxed={colourMode === 'band'} />
+          <Stat label="Assists" value={stats.assists} boxed={colourMode === 'band'} />
+          <Stat label="Minutes" value={stats.minutes} boxed={colourMode === 'band'} />
         </div>
         <div className="flex items-center gap-1.5">
           <span className="text-[12px]" style={{ color: MUTED }}>
@@ -457,6 +461,20 @@ export function FormChart({
               strokeOpacity={v === emphasisRating ? 0.12 : 0.05}
             />
           ))}
+          {colourMode === 'band' &&
+            [Math.ceil(yDomain[0]), ...formChartGridValues(yDomain)].map((v) => (
+              <text
+                key={`axis-${v}`}
+                data-slot="form-axis-label"
+                x={VB_W - 2}
+                y={ratingToY(v, yDomain) - 3}
+                textAnchor="end"
+                fontSize={10}
+                fill={MUTED}
+              >
+                {v}
+              </text>
+            ))}
           {clubs.slice(1).map((seg) => (
             <line
               key={`club-${seg.start}`}
@@ -501,7 +519,31 @@ export function FormChart({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Stat({
+  label,
+  value,
+  boxed = false,
+}: {
+  label: string;
+  value: string | number;
+  boxed?: boolean;
+}) {
+  if (boxed) {
+    // Gab's summary figures (3808:9476): a filled box, label over value.
+    return (
+      <span
+        data-slot="form-summary-box"
+        className="inline-flex flex-col gap-0.5 rounded-[6px] bg-[#1f1f1f] px-3 py-2"
+      >
+        <span className="text-[12px] leading-4" style={{ color: MUTED }}>
+          {label}
+        </span>
+        <span className="text-[16px] leading-5 font-bold tabular-nums" style={{ color: WHITE }}>
+          {value}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-baseline gap-1.5">
       <span className="text-[12px]" style={{ color: MUTED }}>

@@ -280,7 +280,7 @@ describe('FormChart render', () => {
 });
 
 describe('FormChart band mode', () => {
-  const ms = [8.1, 7.5, 7.49, 6.5, 6.49].map((rating, i) =>
+  const ms = [8.1, 7.5, 7.44, 6.5, 6.44].map((rating, i) =>
     match({ id: `b${i}`, rating, score: '5-1', venue: i % 2 ? 'A' : 'H' })
   );
   const band = renderToStaticMarkup(createElement(FormChart, { matches: ms, colourMode: 'band' }));
@@ -305,6 +305,26 @@ describe('FormChart band mode', () => {
     const y = formChartAverageY(ms, [5, 10]);
     // PAD_T 26, plot height 154 over a 5-unit domain.
     expect(y).toBeCloseTo(26 + 154 * (1 - (mean - 5) / 5), 5);
+  });
+
+  it('colours from the printed one-decimal value', () => {
+    const html = renderToStaticMarkup(
+      createElement(FormChart, {
+        matches: [7.46, 6.47].map((rating, i) => match({ id: `r${i}`, rating })),
+        colourMode: 'band',
+      })
+    );
+    const fills = [...html.matchAll(/data-slot="form-value-box"[^>]*fill="(#[0-9a-f]{6})"/g)].map(
+      (m) => m[1]
+    );
+    expect(fills).toEqual(['#19bf00', '#d9b800']);
+  });
+
+  it('draws the 5-10 axis and boxed summary figures', () => {
+    expect(band).toContain('data-slot="form-axis-label"');
+    expect(band).toContain('data-slot="form-summary-box"');
+    expect(ramp).not.toContain('form-summary-box');
+    expect(ramp).not.toContain('form-axis-label');
   });
 
   it('leaves ramp mode unchanged', () => {

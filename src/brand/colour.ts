@@ -82,21 +82,24 @@ export const RATING_BANDS = [
 /** Grey for a match with no rating (DS grey-500). */
 export const RATING_BAND_NONE = '#807c7c';
 
-/** Ink on a band's value box: dark on the teal top band, white on the rest. */
+/**
+ * Ink on a band's value box: dark on teal, green and yellow (white on yellow
+ * is 1.9:1 and on green 2.5:1), white on the red band. Gab draws white on
+ * green and yellow; this is a deliberate contrast deviation.
+ */
 export function ratingBandInk(rating: number | null | undefined): string {
-  return rating !== null && rating !== undefined && Number.isFinite(rating) && rating >= 8
-    ? '#0d0d0d'
-    : '#ffffff';
+  return ratingBandColour(rating) === '#bf0000' ? '#ffffff' : '#0d0d0d';
 }
 
 /**
- * The band colour for a match rating: 8.0+ teal, 7.5 to 7.99 green, 6.5 to
+ * The band colour for a match rating: 8.0+ teal, 7.5 to 7.9 green, 6.5 to
  * 7.49 yellow, under 6.5 red, anything unrated grey.
  */
 export function ratingBandColour(rating: number | null | undefined): string {
   if (rating === null || rating === undefined || !Number.isFinite(rating)) return RATING_BAND_NONE;
-  // Ratings print to one decimal; compare at that precision so 7.4999 reads as 7.5.
-  const r = Math.round(rating * 100) / 100;
+  // Ratings print to one decimal; band at that precision so a printed 7.5 is
+  // always green and a printed 6.5 always yellow.
+  const r = Math.round(rating * 10) / 10;
   for (const band of RATING_BANDS) if (r >= band.min) return band.colour;
   return RATING_BAND_NONE;
 }

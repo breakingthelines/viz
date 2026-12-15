@@ -90,12 +90,25 @@ describe('ratingBandColour', () => {
     const { ratingBandColour } = await import('./colour');
     expect(ratingBandColour(8.1)).toBe('#00bfb9');
     expect(ratingBandColour(8)).toBe('#00bfb9');
-    expect(ratingBandColour(7.99)).toBe('#19bf00');
+    expect(ratingBandColour(7.94)).toBe('#19bf00');
     expect(ratingBandColour(7.5)).toBe('#19bf00');
-    expect(ratingBandColour(7.49)).toBe('#d9b800');
+    expect(ratingBandColour(7.44)).toBe('#d9b800');
     expect(ratingBandColour(6.5)).toBe('#d9b800');
-    expect(ratingBandColour(6.49)).toBe('#bf0000');
+    expect(ratingBandColour(6.44)).toBe('#bf0000');
+    // The band follows the printed one-decimal value.
+    expect(ratingBandColour(7.46)).toBe('#19bf00');
+    expect(ratingBandColour(6.47)).toBe('#d9b800');
     expect(ratingBandColour(undefined)).toBe('#807c7c');
     expect(ratingBandColour(NaN)).toBe('#807c7c');
+  });
+});
+
+describe('ratingBandInk', () => {
+  it('is dark on teal, green and yellow and white on red', async () => {
+    const { ratingBandInk } = await import('./colour');
+    expect(ratingBandInk(8.2)).toBe('#0d0d0d');
+    expect(ratingBandInk(7.6)).toBe('#0d0d0d');
+    expect(ratingBandInk(7)).toBe('#0d0d0d');
+    expect(ratingBandInk(6)).toBe('#ffffff');
   });
 });
