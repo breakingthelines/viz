@@ -778,9 +778,9 @@ const LINK_HOVER =
   'transition-colors group-hover:text-[var(--color-red-100,#eb0000)] group-focus-visible:text-[var(--color-red-100,#eb0000)]';
 
 /**
- * One bar's label. Wide (the chart at 36rem and up): the opponent's short
- * name, then "W 3-2, A". Narrow: the crest (or a three-letter mark), then
- * the score, which reads from his side so it carries the result. A name
+ * One bar's label. The opponent's crest leads on every width (a three-letter
+ * mark on a narrow chart when it has none). Wide (the chart at 36rem and up):
+ * the short name under it, then "W 3-2, A". Narrow: the score, which reads from his side so it carries the result. A name
  * never wraps into its neighbour: it is cut with an ellipsis when even the
  * short form does not fit, and the full name stays in the tooltip and the
  * accessible name. Plain text at rest, BTL red on hover when it links.
@@ -801,15 +801,6 @@ function FormLabel({
   const resultColour = match.result === 'W' ? WHITE : MUTED;
   const content = (
     <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'hidden w-full truncate text-[12px] leading-4 font-semibold tracking-[-0.2px] @xl:block',
-          href && LINK_HOVER
-        )}
-      >
-        {name}
-      </span>
       {crest ? (
         <img
           src={crest}
@@ -818,9 +809,20 @@ function FormLabel({
           width={18}
           height={18}
           onError={() => setCrestIndex((i) => i + 1)}
-          className="block size-[18px] object-contain @xl:hidden"
+          className="block size-[18px] object-contain"
         />
-      ) : (
+      ) : null}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'hidden w-full truncate text-[12px] leading-4 font-semibold tracking-[-0.2px] @xl:block',
+          crest && '@xl:mt-0.5',
+          href && LINK_HOVER
+        )}
+      >
+        {name}
+      </span>
+      {crest ? null : (
         <span
           aria-hidden="true"
           className={cn(
