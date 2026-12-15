@@ -29,6 +29,11 @@ export {
   FormationBoard,
   PlayerRatingBoard,
   LineupPitch,
+  LineupShareCard,
+  LINEUP_SHARE_CARD_SIZE,
+  LINEUP_SHARE_RATIOS,
+  LINEUP_SHARE_RATIO_LABELS,
+  lineupShareLayout,
 } from './football/compositions/index';
 export type {
   ShotMapProps,
@@ -40,6 +45,8 @@ export type {
   LineupSlot,
   LineupSlotPlayer,
   LineupMarkerContent,
+  LineupShareCardProps,
+  LineupShareRatio,
 } from './football/compositions/index';
 
 // Football - Data (formation templates for the lineup builder)

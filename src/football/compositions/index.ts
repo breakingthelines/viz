@@ -25,6 +25,14 @@ export type { LineupCardProps, LineupCardFrame, LineupCardFocalPoint } from './l
 export { LineupList } from './lineup-list';
 export type { LineupListProps } from './lineup-list';
 
+export {
+  LineupShareCard,
+  LINEUP_SHARE_CARD_SIZE,
+  LINEUP_SHARE_RATIOS,
+  LINEUP_SHARE_RATIO_LABELS,
+  lineupShareLayout,
+} from './lineup-share-card';
+export type { LineupShareCardProps, LineupShareRatio } from './lineup-share-card';
 export { LineupCardPitch } from './lineup-card-pitch';
 export type { LineupCardPitchProps } from './lineup-card-pitch';
 
