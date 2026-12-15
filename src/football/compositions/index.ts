@@ -34,7 +34,7 @@ export {
 } from './lineup-share-card';
 export type { LineupShareCardProps, LineupShareRatio } from './lineup-share-card';
 export { LineupCardPitch } from './lineup-card-pitch';
-export type { LineupCardPitchProps } from './lineup-card-pitch';
+export type { LineupCardPitchProps, LineupCardPitchView } from './lineup-card-pitch';
 
 // `cardPitchSlots` was removed in 0.14.0. It reversed a lineup's DEPTH axis to
 // get the card's keeper-at-the-top viewpoint, which is a mirror rather than a
@@ -47,6 +47,8 @@ export {
   LEADING_SLIDE_ID,
   LINEUP_CARD_VARIANTS,
   LINEUP_CARD_VIEW_HEIGHT,
+  lineupShareVariant,
+  lineupCardVariantSize,
   LINEUP_CARD_VIEW_SCALE_VAR,
 } from './lineup-card-carousel';
 export type {

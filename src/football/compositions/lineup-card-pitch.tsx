@@ -70,6 +70,9 @@ const CARD_MARKER_SIZE = 4.354;
  */
 const CARD_NAME_FONT_SIZE = 2.177;
 
+/** The pitch look a card can carry; absent is the dark default. */
+export type LineupCardPitchView = 'default' | 'turf' | 'zones';
+
 export interface LineupCardPitchProps {
   /**
    * The XI, in ORDINARY lineup coordinates — the same ones a `LineupPitch`
@@ -89,6 +92,12 @@ export interface LineupCardPitchProps {
   teamColor?: string;
   /** Kit-number / monogram text colour. */
   numberColor?: string;
+  /**
+   * `turf` draws the turf pitch (the card ground stays the card's own);
+   * `zones` adds the 18-zone overlay to the dark pitch. Absent or `default`
+   * is exactly what the card has always drawn.
+   */
+  pitchView?: LineupCardPitchView;
 }
 
 /**
@@ -117,6 +126,7 @@ export function LineupCardPitch({
   markerContent = 'headshot',
   teamColor = '#2b2b2b',
   numberColor,
+  pitchView = 'default',
 }: LineupCardPitchProps) {
   return (
     <LineupPitch
@@ -130,7 +140,8 @@ export function LineupCardPitch({
       markerContent={markerContent}
       showNames
       editable={false}
-      theme="dark"
+      theme={pitchView === 'turf' ? 'turf' : 'dark'}
+      zones={pitchView === 'zones' ? 'eighteen' : undefined}
       // The Figma pitch is a hairline drawing on the card's own dark ground,
       // far lighter than `Pitch`'s `#2b2b2b` dark-theme default. Grass is left
       // unset — `LineupPitch`'s dark default is already the file's `#1f1f1f`.

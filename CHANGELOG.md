@@ -5,6 +5,14 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.50.0]
+
+### Added
+
+- `LineupCardVariant.ratio` and `lineupShareVariant(ratio)`: a card view that draws `LineupShareCard` (Figma 3478:10945) at one of the five ratios, at its export size. `LineupCardView` and `LineupCardCarousel` render it, and `lineupCardVariantSize` gives any view's true size so the gallery scales every view alike.
+- `LineupCardViewData` gains `clubName`, `competition`, `season` (share-card views) and `pitchView` (`'default' | 'turf' | 'zones'`).
+- `LineupCardPitch` takes `pitchView`: `turf` draws the turf pitch, `zones` the 18-zone overlay. Absent or `default` renders exactly as before, so the four original card views are unchanged.
+
 ## [0.49.2]
 
 ### Fixed
