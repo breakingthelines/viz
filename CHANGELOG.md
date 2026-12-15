@@ -5,6 +5,13 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.2]
+
+### Changed
+
+- `FormChart`: the opponent's crest sits under every bar on wide charts too, with the short name under it. Before, only narrow charts drew the crest.
+- `FormChart` band mode: the Average rating box takes the rating band colour (red under 6, yellow, green, teal from 8) with white digits.
+
 ## [0.52.1]
 
 ### Fixed

@@ -414,6 +414,7 @@ export function FormChart({
             label="Average rating"
             value={stats.averageRating.toFixed(2)}
             boxed={colourMode === 'band'}
+            fill={colourMode === 'band' ? ratingBandColour(stats.averageRating) : undefined}
           />
           <Stat label="Goals" value={stats.goals} boxed={colourMode === 'band'} />
           <Stat label="Assists" value={stats.assists} boxed={colourMode === 'band'} />
@@ -523,19 +524,26 @@ function Stat({
   label,
   value,
   boxed = false,
+  fill,
 }: {
   label: string;
   value: string | number;
   boxed?: boolean;
+  /** The box's colour (the rating band), white digits on it. Default grey. */
+  fill?: string;
 }) {
   if (boxed) {
     // Gab's summary figures (3808:9476): a filled box, label over value.
     return (
       <span
         data-slot="form-summary-box"
-        className="inline-flex flex-col gap-0.5 rounded-[6px] bg-[#1f1f1f] px-3 py-2"
+        className={cn(
+          'inline-flex flex-col gap-0.5 rounded-[6px] px-3 py-2',
+          fill ? '' : 'bg-[#1f1f1f]'
+        )}
+        style={fill ? { background: fill } : undefined}
       >
-        <span className="text-[12px] leading-4" style={{ color: MUTED }}>
+        <span className="text-[12px] leading-4" style={{ color: fill ? WHITE : MUTED }}>
           {label}
         </span>
         <span className="text-[16px] leading-5 font-bold tabular-nums" style={{ color: WHITE }}>
@@ -778,9 +786,9 @@ const LINK_HOVER =
   'transition-colors group-hover:text-[var(--color-red-100,#eb0000)] group-focus-visible:text-[var(--color-red-100,#eb0000)]';
 
 /**
- * One bar's label. Wide (the chart at 36rem and up): the opponent's short
- * name, then "W 3-2, A". Narrow: the crest (or a three-letter mark), then
- * the score, which reads from his side so it carries the result. A name
+ * One bar's label. The opponent's crest leads on every width (a three-letter
+ * mark on a narrow chart when it has none). Wide (the chart at 36rem and up):
+ * the short name under it, then "W 3-2, A". Narrow: the score, which reads from his side so it carries the result. A name
  * never wraps into its neighbour: it is cut with an ellipsis when even the
  * short form does not fit, and the full name stays in the tooltip and the
  * accessible name. Plain text at rest, BTL red on hover when it links.
@@ -801,15 +809,6 @@ function FormLabel({
   const resultColour = match.result === 'W' ? WHITE : MUTED;
   const content = (
     <>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'hidden w-full truncate text-[12px] leading-4 font-semibold tracking-[-0.2px] @xl:block',
-          href && LINK_HOVER
-        )}
-      >
-        {name}
-      </span>
       {crest ? (
         <img
           src={crest}
@@ -818,9 +817,20 @@ function FormLabel({
           width={18}
           height={18}
           onError={() => setCrestIndex((i) => i + 1)}
-          className="block size-[18px] object-contain @xl:hidden"
+          className="block size-[18px] object-contain"
         />
-      ) : (
+      ) : null}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'hidden w-full truncate text-[12px] leading-4 font-semibold tracking-[-0.2px] @xl:block',
+          crest && '@xl:mt-0.5',
+          href && LINK_HOVER
+        )}
+      >
+        {name}
+      </span>
+      {crest ? null : (
         <span
           aria-hidden="true"
           className={cn(
