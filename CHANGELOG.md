@@ -5,6 +5,14 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.45.1]
+
+### Changed
+
+- `ratingBandInk` returns white on every band, as Gab draws the Form value
+  boxes (Figma 3808:9470). 0.44.0 used dark ink on teal, green and yellow for
+  contrast. White is 1.9:1 on yellow, 2.4:1 on green and 2.3:1 on teal.
+
 ## [0.45.0]
 
 ### Added

@@ -83,12 +83,13 @@ export const RATING_BANDS = [
 export const RATING_BAND_NONE = '#807c7c';
 
 /**
- * Ink on a band's value box: dark on teal, green and yellow (white on yellow
- * is 1.9:1 and on green 2.5:1), white on the red band. Gab draws white on
- * green and yellow; this is a deliberate contrast deviation.
+ * Ink on a band's value box: white on every band, as Gab draws it (Figma
+ * 3808:9470). White is 1.9:1 on yellow, 2.4:1 on green and 2.3:1 on teal;
+ * the owner chose Gab's frame over the higher-contrast dark ink (0.44.0).
+ * Kept as a function so a host can still branch on the rating.
  */
-export function ratingBandInk(rating: number | null | undefined): string {
-  return ratingBandColour(rating) === '#bf0000' ? '#ffffff' : '#0d0d0d';
+export function ratingBandInk(_rating: number | null | undefined): string {
+  return '#ffffff';
 }
 
 /**
