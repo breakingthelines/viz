@@ -1,10 +1,15 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '#/lib/utils';
 import { Pitch, toScreen, fromScreen, fullPitchFrame } from '#/football/primitives/pitch';
 import type { PitchTheme, PitchOrientation } from '#/football/primitives/pitch';
 import { formatFormationLabel } from '#/football/compositions/formation-label';
 import { monogram, surname } from '#/football/lib/player-name';
 import { SvgHeadshot } from '#/football/lib/headshot';
+import {
+  PlayerTile,
+  TILE_NAME_FONT_RATIO,
+  tileGeometry,
+} from '#/football/primitives/player-marker';
 import { finite, finitePositive } from '#/football/lib/finite';
 import { BLOCK_FONT_STACK } from '#/football/lib/font';
 import { BTL_RED } from '#/football/lib/btl-logo';
@@ -278,7 +283,28 @@ export interface LineupPitchProps {
    * keep agreeing with the markings for free.
    */
   orientation?: PitchOrientation;
+  /**
+   * `'disc'` (default) is today's circular marker. `'tile'` draws the builder
+   * tile (Figma 3444:9351): a dark card with a square photo and the surname
+   * inside it. The photo scales with the pitch (64px on a 721px pitch), never
+   * under {@link TILE_MIN_PHOTO_PX}, and the name never under
+   * {@link TILE_MIN_NAME_PX}. Empty slots keep their dashed circle.
+   */
+  markerStyle?: 'disc' | 'tile';
+  /** `'eighteen'` overlays the 18-zone grid. Forwarded to `Pitch`. */
+  zones?: 'eighteen';
 }
+
+/** Tile photo side at the Figma pitch width, as a fraction of the pitch's width axis (64/721). */
+const TILE_PHOTO_FRACTION = 64 / 721;
+/** Smallest rendered tile photo, in CSS px. */
+export const TILE_MIN_PHOTO_PX = 32;
+/** Smallest rendered tile name, in CSS px. */
+export const TILE_MIN_NAME_PX = 11;
+/** Smallest hit area for an editable marker, in CSS px. */
+export const EDITABLE_HIT_PX = 44;
+/** A tile's name may widen the tile up to this many photo widths. */
+const TILE_MAX_NAME_PHOTOS = 1.9;
 
 /** Client-pixel movement past which a marker press counts as a drag rather than a tap. */
 const DRAG_THRESHOLD_PX = 6;
@@ -432,6 +458,71 @@ function MarkerGlyph({
   );
 }
 
+interface TileGlyphProps {
+  x: number;
+  y: number;
+  player: LineupSlotPlayer;
+  /** Photo side, in viewBox units. */
+  photo: number;
+  markerContent: LineupMarkerContent;
+  color: string;
+  numberColor: string;
+  labelColor: string;
+  fontSize: number;
+  label?: { label: string; width: number };
+  /** Hit-area radius (editable); draws a transparent target at least this big. */
+  hit?: number;
+}
+
+/** A tile marker: the photo/number tile plus, when editable, a transparent touch target. */
+function TileGlyph({
+  x,
+  y,
+  player,
+  photo,
+  markerContent,
+  color,
+  numberColor,
+  labelColor,
+  fontSize,
+  label,
+  hit,
+}: TileGlyphProps) {
+  const g = tileGeometry(photo, fontSize, label?.width ?? 0);
+  const halfW = Math.max(g.width / 2, hit ?? 0);
+  const top = Math.min(g.top, -(hit ?? 0));
+  const bottom = Math.max(g.top + g.height, hit ?? 0);
+  return (
+    <>
+      {hit !== undefined && (
+        <rect
+          data-slot="lineup-tile-hit"
+          x={x - halfW}
+          y={y + top}
+          width={halfW * 2}
+          height={bottom - top}
+          fill="transparent"
+        />
+      )}
+      <PlayerTile
+        cx={x}
+        cy={y}
+        photo={photo}
+        name={player.name}
+        label={label?.label ?? ''}
+        labelWidth={label?.width ?? 0}
+        nameFontSize={fontSize}
+        imageUrl={player.imageUrl}
+        content={markerContent}
+        number={player.shirtNumber}
+        color={color}
+        numberColor={numberColor}
+        labelColor={labelColor}
+      />
+    </>
+  );
+}
+
 /**
  * Captain armband geometry, all as fractions of `markerSize` (the marker
  * RADIUS) so the badge scales with the marker instead of needing its own size
@@ -461,10 +552,22 @@ const CAPTAIN_BADGE_RING_RATIO = 0.06;
  * one-off hex — on an otherwise monochrome card it is the single saturated
  * mark, so it has to be the same red as the BTL bracket beside it.
  */
-function CaptainArmband({ x, y, markerSize }: { x: number; y: number; markerSize: number }) {
+function CaptainArmband({
+  x,
+  y,
+  markerSize,
+  corner = false,
+}: {
+  x: number;
+  y: number;
+  markerSize: number;
+  /** Sit on the photo's top-right CORNER (tile style) instead of the disc rim. */
+  corner?: boolean;
+}) {
   const r = markerSize * CAPTAIN_BADGE_RADIUS_RATIO;
-  const cx = x + markerSize * CAPTAIN_BADGE_OFFSET;
-  const cy = y - markerSize * CAPTAIN_BADGE_OFFSET;
+  const offset = corner ? 1 : CAPTAIN_BADGE_OFFSET;
+  const cx = x + markerSize * offset;
+  const cy = y - markerSize * offset;
   return (
     <g
       data-slot="lineup-captain-badge"
@@ -801,7 +904,26 @@ export function LineupPitch({
   fullscreen = false,
   fit: fitRaw,
   orientation = 'landscape',
+  markerStyle = 'disc',
+  zones,
 }: LineupPitchProps) {
+  const isTile = markerStyle === 'tile';
+  // Rendered width of the root, to turn viewBox units into CSS px. Only the
+  // tile style reads it (for the 32px photo floor, the 11px name floor and
+  // the 44px touch target); it stays 0 until laid out, which every floor
+  // treats as "unknown, use the design size".
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [rootPx, setRootPx] = useState(0);
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el || !(isTile || editable)) return;
+    const read = () => setRootPx(el.getBoundingClientRect().width);
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isTile, editable]);
   // `null` unless a `LineupCard` is rendering this pitch as its body. The
   // card's body slot is a fixed box rather than a free-height column, which
   // is the one situation where the pitch has to fit its HEIGHT and run its
@@ -859,7 +981,19 @@ export function LineupPitch({
   // pitch is 6.67% of the width, and markerSize is the RADIUS, so 3.34. The
   // previous 4.6 rendered markers roughly a third larger than the design and
   // crowded the pitch. Fullscreen keeps its own touch-target size.
-  const markerSize = finitePositive(markerSizeRaw ?? (fullscreen ? 8.5 : 3.34), 3.34);
+  const discMarkerSize = finitePositive(markerSizeRaw ?? (fullscreen ? 8.5 : 3.34), 3.34);
+  // Tile style: the photo is 64/721 of the pitch's width axis (66.67 units once
+  // `fillEdgeToEdge` squashes it), grown if needed so it never renders under
+  // TILE_MIN_PHOTO_PX. Unit-to-px needs the laid-out width; unknown (0) keeps
+  // the design size. A height-fitted pitch (inside a card) has no width to read.
+  const unitFrame = fullPitchFrame(orientation, finite(pitchPadding, inCard ? 0 : 7), true);
+  const pxPerUnit = fit === 'width' && rootPx > 0 ? rootPx / (unitFrame.maxX - unitFrame.minX) : 0;
+  const tilePhoto = (() => {
+    const design =
+      markerSizeRaw !== undefined ? markerSizeRaw * 2 : TILE_PHOTO_FRACTION * (200 / 3);
+    return pxPerUnit > 0 ? Math.max(design, TILE_MIN_PHOTO_PX / pxPerUnit) : design;
+  })();
+  const markerSize = isTile ? finitePositive(tilePhoto / 2, 2.96) : discMarkerSize;
   // Name / role-label sizing stays PROPORTIONAL to markerSize (derived, not a
   // second hardcoded constant) so a fullscreen or custom marker size scales
   // the whole marker+label unit together instead of the label lagging behind
@@ -882,7 +1016,13 @@ export function LineupPitch({
   // own 22px); otherwise it stays PROPORTIONAL to `markerSize` so a
   // fullscreen or custom marker size scales the whole marker+label unit
   // together instead of the label lagging behind at a fixed size.
-  const nameFontSize = finitePositive(nameFontSizeRaw ?? markerSize * 0.718, markerSize * 0.718);
+  const tileNameFont = Math.max(
+    tilePhoto * TILE_NAME_FONT_RATIO,
+    pxPerUnit > 0 ? TILE_MIN_NAME_PX / pxPerUnit : 0
+  );
+  const nameFontSize = isTile
+    ? finitePositive(nameFontSizeRaw ?? tileNameFont, tileNameFont)
+    : finitePositive(nameFontSizeRaw ?? markerSize * 0.718, markerSize * 0.718);
   const labelBaselineOffset = markerSize * 1.5;
   const roleFontSize = markerSize * 0.6;
   // The one captain to draw an armband on, or -1 for none. Resolved once here
@@ -907,7 +1047,8 @@ export function LineupPitch({
   // (`utils/export.ts`) rasterises the SVG on its first render and never gives
   // a post-paint measuring pass a chance to run.
   const nameChips = (() => {
-    if (!showNames) return [];
+    // Tiles carry their own name; see `tileLabels`.
+    if (!showNames || isTile) return [];
     // The frame the pitch actually renders into, gutter included — asked of
     // `Pitch` itself rather than re-derived here, because the gutter is scaled
     // per axis under `fillEdgeToEdge` and a second copy of that rule would be
@@ -941,6 +1082,28 @@ export function LineupPitch({
       return { ...anchor, label: fitted.label, width: fitted.width };
     });
   })();
+
+  // Tile names: fitted to what a tile may grow to, since the name lives in
+  // the card rather than on a chip that budgets against its neighbours.
+  const tileLabels = new Map<number, { label: string; width: number }>();
+  if (isTile) {
+    const maxRun = tilePhoto * TILE_MAX_NAME_PHOTOS;
+    slots.forEach((slot, index) => {
+      if (!slot.player) return;
+      const raw = showNames ? surname(slot.player.name) : '';
+      const fitted = fitNameChip(
+        raw,
+        nameFontSize,
+        fontsReady,
+        maxRun + nameFontSize * NAME_CHIP_PAD_X * 2
+      );
+      const width = raw ? labelRunWidth(fitted.label, nameFontSize, fontsReady) : 0;
+      tileLabels.set(index, { label: fitted.label, width });
+    });
+  }
+  // Hit area floor for editable markers, in viewBox units.
+  const hitRadius = (base: number) =>
+    editable && pxPerUnit > 0 ? Math.max(base, EDITABLE_HIT_PX / 2 / pxPerUnit) : base;
 
   // Drag-to-swap is opt-in and purely additive: without `onSlotsSwap`, filled
   // markers behave exactly as they did before this feature existed (a plain
@@ -1023,6 +1186,7 @@ export function LineupPitch({
     // Inter-first sans (product decision): opt out of the host page's editorial
     // serif so the chip + the pitch's SVG labels render in Inter.
     <div
+      ref={rootRef}
       className={cn('flex flex-col', fillsHeight && 'h-full items-center', className)}
       style={{ fontFamily: BLOCK_FONT_STACK }}
     >
@@ -1046,6 +1210,7 @@ export function LineupPitch({
         fit={fit}
         orientation={orientation}
         fillEdgeToEdge
+        zones={zones}
         padding={finite(pitchPadding, inCard ? 0 : 7)}
       >
         {slots.map((slot, index) => {
@@ -1168,16 +1333,32 @@ export function LineupPitch({
                     a headshot marker must stay independently clickable — see the
                     0.5.7 fix where SvgHeadshot's own default ('none') otherwise
                     swallows the click before it reaches this `<g>`. */}
-                <MarkerGlyph
-                  x={position.x}
-                  y={position.y}
-                  player={player}
-                  markerSize={markerSize}
-                  markerContent={markerContent}
-                  color={color}
-                  numberColor={numberColor}
-                  pointerEvents="auto"
-                />
+                {isTile ? (
+                  <TileGlyph
+                    x={position.x}
+                    y={position.y}
+                    player={player}
+                    photo={markerSize * 2}
+                    markerContent={markerContent}
+                    color={color}
+                    numberColor={numberColor}
+                    labelColor={labelColor}
+                    fontSize={nameFontSize}
+                    label={tileLabels.get(index)}
+                    hit={editable ? hitRadius(markerSize) : undefined}
+                  />
+                ) : (
+                  <MarkerGlyph
+                    x={position.x}
+                    y={position.y}
+                    player={player}
+                    markerSize={markerSize}
+                    markerContent={markerContent}
+                    color={color}
+                    numberColor={numberColor}
+                    pointerEvents="auto"
+                  />
+                )}
 
                 {/* The name chip is NOT drawn here — see the second pass below
                     this map for why it has to outlive its own slot's <g>. */}
@@ -1221,6 +1402,14 @@ export function LineupPitch({
                   stroke={color}
                   strokeWidth="0.7"
                   className="animate-pulse"
+                />
+              )}
+              {editable && pxPerUnit > 0 && (
+                <circle
+                  cx={position.x}
+                  cy={position.y}
+                  r={hitRadius(markerSize)}
+                  fill="transparent"
                 />
               )}
               <circle
@@ -1311,7 +1500,14 @@ export function LineupPitch({
           (() => {
             const slot = slots[captainIndex]!;
             const position = toScreen(finite(slot.x), finite(slot.y), orientation, true);
-            return <CaptainArmband x={position.x} y={position.y} markerSize={markerSize} />;
+            return (
+              <CaptainArmband
+                x={position.x}
+                y={position.y}
+                markerSize={markerSize}
+                corner={isTile}
+              />
+            );
           })()}
 
         {/* Drag ghost: the dragged player's marker, floating at the live pointer
@@ -1340,17 +1536,32 @@ export function LineupPitch({
             );
             return (
               <g style={{ pointerEvents: 'none' }} className="drop-shadow-lg">
-                <MarkerGlyph
-                  x={ghost.x}
-                  y={ghost.y}
-                  player={origin.player}
-                  markerSize={markerSize * 1.06}
-                  markerContent={markerContent}
-                  color={color}
-                  numberColor={numberColor}
-                  ringColor="white"
-                  pointerEvents="none"
-                />
+                {isTile ? (
+                  <TileGlyph
+                    x={ghost.x}
+                    y={ghost.y}
+                    player={origin.player}
+                    photo={markerSize * 2.1}
+                    markerContent={markerContent}
+                    color={color}
+                    numberColor={numberColor}
+                    labelColor={labelColor}
+                    fontSize={nameFontSize}
+                    label={tileLabels.get(drag.fromIndex)}
+                  />
+                ) : (
+                  <MarkerGlyph
+                    x={ghost.x}
+                    y={ghost.y}
+                    player={origin.player}
+                    markerSize={markerSize * 1.06}
+                    markerContent={markerContent}
+                    color={color}
+                    numberColor={numberColor}
+                    ringColor="white"
+                    pointerEvents="none"
+                  />
+                )}
               </g>
             );
           })()}

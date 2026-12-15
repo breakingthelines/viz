@@ -1,4 +1,5 @@
 import { cn } from '#/lib/utils';
+import { PitchZones } from '#/football/primitives/pitch-zones';
 
 export type PitchVariant = 'full' | 'half' | 'attacking-third';
 
@@ -7,8 +8,16 @@ export type PitchVariant = 'full' | 'half' | 'attacking-third';
  * - `grass` (default): green grass with stripe pattern — the standalone look.
  * - `dark`: near-black grass, white lines, no stripe pattern — for the BTL
  *   Match Centre photo-hero surface where the pitch sits on the dark page.
+ * - `turf`: flat green `#37803a` with 5% white markings, no stripes, rounded
+ *   like `dark` — the lineup "Turf" pitch view. The card behind it is
+ *   {@link TURF_CARD_COLOR}.
  */
-export type PitchTheme = 'grass' | 'dark';
+export type PitchTheme = 'grass' | 'dark' | 'turf';
+
+/** Turf theme colours (Figma 3444:9351): the card ground and the pitch itself. */
+export const TURF_CARD_COLOR = '#275928';
+export const TURF_PITCH_COLOR = '#37803a';
+export const TURF_LINE_COLOR = 'rgba(255, 255, 255, 0.05)';
 
 /**
  * Pitch orientation — which screen axis play runs along, and which way.
@@ -362,6 +371,11 @@ export interface PitchProps {
    * other call site to update.
    */
   fillEdgeToEdge?: boolean;
+  /**
+   * `'eighteen'` draws the 18-zone overlay (6 bands by 3 channels, 0.5px
+   * dashed lines, no numbers) under the markings. Absent draws nothing.
+   */
+  zones?: 'eighteen';
   /** Children to render on the pitch (markers, arrows, etc.) */
   children?: React.ReactNode;
 }
@@ -398,12 +412,20 @@ export function Pitch({
   fit = 'width',
   orientation = 'landscape',
   fillEdgeToEdge = false,
+  zones,
   children,
 }: PitchProps) {
-  const isDark = theme === 'dark';
+  const isTurf = theme === 'turf';
+  // `turf` shares `dark`'s flat, rounded, unstriped treatment; only colours differ.
+  const isDark = theme === 'dark' || isTurf;
   // Theme defaults, each overridable by an explicit prop.
   const resolvedGrass =
-    grassColor ?? (isDark ? 'var(--color-pitch-grass-dark)' : 'var(--color-pitch-grass)');
+    grassColor ??
+    (isTurf
+      ? TURF_PITCH_COLOR
+      : isDark
+        ? 'var(--color-pitch-grass-dark)'
+        : 'var(--color-pitch-grass)');
   // `dark`'s line colour is a literal, not the `--color-pitch-lines-dark`
   // token (a semi-transparent WHITE — right for the heavier line other dark
   // blocks draw under their own data overlays). The Figma lineup restyle
@@ -412,7 +434,8 @@ export function Pitch({
   // ("grey-100") backing — pulled directly from that file, not eyeballed —
   // so the fainting here comes from the colour's own low contrast rather
   // than from opacity.
-  const resolvedLines = lineColor ?? (isDark ? '#2b2b2b' : 'var(--color-pitch-lines)');
+  const resolvedLines =
+    lineColor ?? (isTurf ? TURF_LINE_COLOR : isDark ? '#2b2b2b' : 'var(--color-pitch-lines)');
   const resolvedShowPattern = showPattern ?? !isDark;
   // Rounded pitch-boundary corners — the Figma restyle of the `dark` Match
   // Centre/lineup surface (a soft card, not a broadcast graphic). Scoped to
@@ -645,6 +668,13 @@ export function Pitch({
             );
           })}
         </g>
+      )}
+
+      {zones === 'eighteen' && (
+        <PitchZones
+          orientation={orientation}
+          project={(x, y) => toScreen(x, y, orientation, fillEdgeToEdge)}
+        />
       )}
 
       {/*
