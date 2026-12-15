@@ -54,6 +54,13 @@ export interface OrbitMember extends OrbitPlayer {
    * Compare page): a spotlight on a role lights the members who play it.
    */
   roles?: readonly string[];
+  /**
+   * How far the score can be trusted (similarity v2). A low-confidence member
+   * stays a dot but is never one of the nearest three faces.
+   */
+  confidence?: 'high' | 'medium' | 'low';
+  /** His level against the anchor's: a higher or lower division, or alike. */
+  levelRelation?: 'similar' | 'higher' | 'lower';
 }
 
 export interface OrbitData {
@@ -72,6 +79,18 @@ export interface OrbitData {
 /** The pool's size: the members, without anyone from outside it. */
 export function poolSize(data: OrbitData): number {
   return data.members.filter((m) => !m.outsidePool).length;
+}
+
+/**
+ * The members who can be a face: the pool's, closest first, without any
+ * low-confidence member (he stays a dot). Pass `includeOutside` for a pair,
+ * whose list can open with the compared player from another pool.
+ */
+export function faceCandidates(
+  members: readonly OrbitMember[],
+  includeOutside = false
+): OrbitMember[] {
+  return members.filter((m) => (includeOutside || !m.outsidePool) && m.confidence !== 'low');
 }
 
 /** The closest member of the pool itself. */
@@ -144,8 +163,7 @@ export function pairOrbitLabel(data: OrbitData, compared: OrbitPlayer): string {
  * Closest: Donyell Malen, Nicolas Jackson, Georges Mikautadze."
  */
 export function singleOrbitLabel(data: OrbitData): string {
-  const top = data.members
-    .filter((m) => !m.outsidePool)
+  const top = faceCandidates(data.members)
     .slice(0, 3)
     .map((m) => m.name)
     .filter(Boolean)
@@ -224,12 +242,18 @@ function capitalise(s: string): string {
 export function orbitCardLines(data: OrbitData, index: number, anchorShort: string): string[] {
   const m = data.members[index];
   if (!m) return [];
-  if (m.similarity === undefined) return [rankPhrase(data, index, anchorShort)];
+  const extra = [
+    ...(m.confidence === 'low' ? ['Low confidence'] : []),
+    ...(m.levelRelation === 'higher' ? ['A level above'] : []),
+    ...(m.levelRelation === 'lower' ? ['A level below'] : []),
+  ];
+  if (m.similarity === undefined) return [rankPhrase(data, index, anchorShort), ...extra];
   const first = `${m.similarity}% similar to ${anchorShort}`;
-  if (m.outsidePool) return [first, rankPhrase(data, index, anchorShort)];
+  if (m.outsidePool) return [first, rankPhrase(data, index, anchorShort), ...extra];
   return [
     first,
     `${capitalise(placeWords(data, index))} of ${poolSize(data)} ${data.plural || 'players'}`,
+    ...extra,
   ];
 }
 

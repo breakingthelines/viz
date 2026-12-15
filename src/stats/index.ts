@@ -60,6 +60,7 @@ export {
   ORBIT_SINGLE,
   STEM_MIN,
   driftFor,
+  faceCandidates,
   isJoint,
   linkedDot,
   memberIndex,

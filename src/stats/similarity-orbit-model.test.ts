@@ -411,3 +411,24 @@ describe('placeFaceLabel', () => {
     expect(ORBIT_CARD).toEqual({ size: 340, face: 68, head: 38, dot: 2.9 });
   });
 });
+
+describe('orbit card lines with confidence and level', () => {
+  it('adds the low confidence and level lines', () => {
+    const d = orbit('a', 3, '10s');
+    d.members[1] = { ...d.members[1]!, similarity: 80, confidence: 'low', levelRelation: 'lower' };
+    expect(orbitCardLines(d, 1, 'Rogers')).toEqual([
+      '80% similar to Rogers',
+      '2nd closest of 3 10s',
+      'Low confidence',
+      'A level below',
+    ]);
+  });
+
+  it('adds "A level above" and leaves similar and high alone', () => {
+    const d = orbit('a', 2, '10s');
+    d.members[0] = { ...d.members[0]!, confidence: 'high', levelRelation: 'higher' };
+    d.members[1] = { ...d.members[1]!, confidence: 'high', levelRelation: 'similar' };
+    expect(orbitCardLines(d, 0, 'Rogers')).toEqual(['Closest to Rogers', 'A level above']);
+    expect(orbitCardLines(d, 1, 'Rogers')).toEqual(['2nd closest to Rogers']);
+  });
+});
