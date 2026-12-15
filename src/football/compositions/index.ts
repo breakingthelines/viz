@@ -17,6 +17,8 @@ export type {
   LineupSlot,
   LineupSlotPlayer,
   LineupMarkerContent,
+  LineupPitchState,
+  LineupPitchOverlay,
 } from './lineup-pitch';
 
 export { LineupCard, LINEUP_CARD_FRAME_SIZE, useLineupFrame } from './lineup-card';

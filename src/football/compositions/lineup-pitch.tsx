@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '#/lib/utils';
 import { Pitch, toScreen, fromScreen, fullPitchFrame } from '#/football/primitives/pitch';
 import type { PitchTheme, PitchOrientation } from '#/football/primitives/pitch';
@@ -15,6 +15,7 @@ import { BLOCK_FONT_STACK } from '#/football/lib/font';
 import { BTL_RED } from '#/football/lib/btl-logo';
 import { useLineupFrame } from '#/football/compositions/lineup-card';
 import { measureLabelEm, useFontsReady } from '#/football/lib/text-width';
+import { lineupRunDirection, lineupRunVectors } from '#/football/data/lineup-runs';
 
 /** A player assigned to a lineup slot. */
 export interface LineupSlotPlayer {
@@ -56,6 +57,33 @@ export interface LineupSlot {
   role?: string;
   /** Assigned player, or undefined for an empty slot. */
   player?: LineupSlotPlayer;
+  /**
+   * Where this slot stands ON the ball (the in-possession shape), on the same
+   * 0 to 100 scale. Drawn instead of `x`/`y` when the pitch's `state` is
+   * `'on'`. Absent = the slot stands in the same place in both shapes.
+   */
+  onBall?: { x: number; y: number };
+  /**
+   * The player's run, as an id from `LINEUP_ROLE_GROUPS` (e.g. `'overlap'`).
+   * Drawn as a short dashed arrow beside a FILLED marker, pointing the way the
+   * run goes from the side of the pitch the slot stands on. Absent = no arrow,
+   * which is every lineup published before runs existed.
+   */
+  run?: string;
+}
+
+/** Which shape the pitch draws: on the ball (`onBall` positions) or off it (`x`/`y`). */
+export type LineupPitchState = 'on' | 'off';
+
+/** What {@link LineupPitchProps.renderOverlay} is handed to place HTML over a slot. */
+export interface LineupPitchOverlay {
+  /**
+   * A slot's centre, as percentages of the pitch box (`left` of its width,
+   * `top` of its height), in the shape and orientation being drawn.
+   */
+  pointFor: (index: number) => { left: number; top: number };
+  /** The drawn marker radius in CSS px, or 0 before the first measure. */
+  markerRadiusPx: number;
 }
 
 /** What fills a player marker: the shirt number, or the player's headshot. */
@@ -289,10 +317,27 @@ export interface LineupPitchProps {
    * inside it. The photo scales with the pitch (64px on a 721px pitch), never
    * under {@link TILE_MIN_PHOTO_PX}, and the name never under
    * {@link TILE_MIN_NAME_PX}. Empty slots keep their dashed circle.
+   *
+   * `'ring'` is the builder's own drawing (Figma 3414:27382): a 42px photo
+   * circle on a 706px pitch with a soft glow, and empty slots as grey dashed
+   * circles with a "+" and the role under them. Only the builder uses it.
    */
-  markerStyle?: 'disc' | 'tile';
+  markerStyle?: 'disc' | 'tile' | 'ring';
   /** `'eighteen'` overlays the 18-zone grid. Forwarded to `Pitch`. */
   zones?: 'eighteen';
+  /**
+   * Which shape to draw. `'on'` places every slot that has an `onBall`
+   * position there; `'off'` and unset draw `x`/`y`, exactly as before.
+   */
+  state?: LineupPitchState;
+  /** Draw slots' run arrows. Defaults to `true`; a slot with no `run` draws none either way. */
+  showRuns?: boolean;
+  /**
+   * HTML laid over the pitch box, positioned with {@link LineupPitchOverlay}:
+   * the builder's action ring and popovers. Only when set is the pitch wrapped
+   * in the positioned box this needs, so no other caller's markup changes.
+   */
+  renderOverlay?: (overlay: LineupPitchOverlay) => ReactNode;
 }
 
 /** Tile photo side at the Figma pitch width, as a fraction of the pitch's width axis (64/721). */
@@ -603,6 +648,174 @@ function CaptainArmband({
   );
 }
 
+// ── Builder ring (markerStyle 'ring', Figma 3414:27382) ────────────────────
+/** Ring radius at the Figma builder's pitch width: a 42px circle on 706px. */
+const RING_RADIUS_FRACTION = 21 / 706;
+/** Smallest and largest drawn ring radius, CSS px. */
+const RING_MIN_RADIUS_PX = 15;
+const RING_MAX_RADIUS_PX = 24;
+/** Role label under a ring: 11px bold, 4px below the circle (Figma). */
+const RING_LABEL_PX = 11;
+const RING_LABEL_GAP_PX = 4;
+const RING_GREY = '#888888';
+
+/** Builder slot sizes in viewBox units, from the measured px-per-unit. */
+function ringGeometry(rootPx: number, pxPerUnit: number) {
+  if (!(pxPerUnit > 0) || !(rootPx > 0)) {
+    // Before the first measure (server render, first paint): proportional
+    // defaults on the landscape builder's own scale.
+    const r = 3.34;
+    return { r, label: r * 0.52, gap: r * 0.19, stroke: r * 0.07, px: 1 / 6.3 };
+  }
+  const rPx = Math.min(
+    RING_MAX_RADIUS_PX,
+    Math.max(RING_MIN_RADIUS_PX, rootPx * RING_RADIUS_FRACTION)
+  );
+  const px = 1 / pxPerUnit;
+  return {
+    r: rPx * px,
+    label: RING_LABEL_PX * px,
+    gap: RING_LABEL_GAP_PX * px,
+    stroke: 1.5 * px,
+    px,
+  };
+}
+
+function RingGlyph({
+  x,
+  y,
+  r,
+  px,
+  player,
+  markerContent,
+  color,
+  numberColor,
+}: {
+  x: number;
+  y: number;
+  r: number;
+  /** One CSS px in viewBox units. */
+  px: number;
+  player: LineupSlotPlayer;
+  markerContent: LineupMarkerContent;
+  color: string;
+  numberColor: string;
+}) {
+  const glowId = useId();
+  return (
+    <g data-slot="lineup-ring-marker">
+      <defs>
+        <filter id={glowId} x="-1" y="-1" width="3" height="3">
+          <feGaussianBlur stdDeviation={10 * px} />
+        </filter>
+      </defs>
+      <circle
+        cx={x}
+        cy={y}
+        r={r}
+        fill="white"
+        opacity={0.2}
+        filter={`url(#${glowId})`}
+        style={{ pointerEvents: 'none' }}
+      />
+      {markerContent === 'headshot' ? (
+        <SvgHeadshot
+          cx={x}
+          cy={y}
+          r={r}
+          name={player.name}
+          imageUrl={player.imageUrl}
+          color="white"
+          ringColor="white"
+          ringWidth={px}
+          ringOpacity={0.05}
+          monogramFill="#151515"
+          monogramSizeRatio={0.8}
+          pointerEvents="auto"
+        />
+      ) : (
+        <>
+          <circle
+            cx={x}
+            cy={y}
+            r={r}
+            fill={color}
+            stroke="white"
+            strokeOpacity={0.05}
+            strokeWidth={px}
+          />
+          <text
+            x={x}
+            y={y}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill={numberColor}
+            fontSize={player.shirtNumber !== undefined ? r : r * 0.8}
+            fontWeight="bold"
+            style={{ pointerEvents: 'none' }}
+          >
+            {player.shirtNumber !== undefined ? player.shirtNumber : monogram(player.name)}
+          </text>
+        </>
+      )}
+    </g>
+  );
+}
+
+/**
+ * A run arrow: a short dashed line with an open chevron head, starting just
+ * clear of the marker's box and pointing along `u` (a unit vector in viewBox
+ * space). Figma 3444:9255 draws them at about 20px beside a 64px tile.
+ */
+function RunArrow({
+  cx,
+  cy,
+  u,
+  box,
+  gap,
+  length,
+  width,
+  color,
+}: {
+  cx: number;
+  cy: number;
+  u: { x: number; y: number };
+  /** The marker's extent from its centre: left/top negative, right/bottom positive. */
+  box: { left: number; right: number; top: number; bottom: number };
+  gap: number;
+  length: number;
+  width: number;
+  color: string;
+}) {
+  const tx = u.x > 0 ? box.right / u.x : u.x < 0 ? box.left / u.x : Infinity;
+  const ty = u.y > 0 ? box.bottom / u.y : u.y < 0 ? box.top / u.y : Infinity;
+  const t = Math.min(tx, ty) + gap;
+  const sx = cx + u.x * t;
+  const sy = cy + u.y * t;
+  const ex = sx + u.x * length;
+  const ey = sy + u.y * length;
+  const head = width * 3.2;
+  const a = Math.atan2(u.y, u.x);
+  const wing = (Math.PI * 3) / 4;
+  const h1 = { x: ex + Math.cos(a + wing) * head, y: ey + Math.sin(a + wing) * head };
+  const h2 = { x: ex + Math.cos(a - wing) * head, y: ey + Math.sin(a - wing) * head };
+  return (
+    <g
+      data-slot="lineup-run-arrow"
+      stroke={color}
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+      opacity={0.7}
+      style={{ pointerEvents: 'none' }}
+    >
+      <line x1={sx} y1={sy} x2={ex} y2={ey} strokeDasharray={`${width * 2.2} ${width * 2}`} />
+      <polyline points={`${h1.x},${h1.y} ${ex},${ey} ${h2.x},${h2.y}`} />
+    </g>
+  );
+}
+
 /**
  * FALLBACK average per-character advance for the name chip's width, as a
  * fraction of `nameFontSize`, used only where the environment cannot measure
@@ -880,7 +1093,6 @@ function NameChip({
  * positioned in the old square space.
  */
 export function LineupPitch({
-  slots,
   teamName,
   teamShortName,
   formation,
@@ -906,8 +1118,22 @@ export function LineupPitch({
   orientation = 'landscape',
   markerStyle = 'disc',
   zones,
+  state,
+  showRuns = true,
+  renderOverlay,
+  slots: givenSlots,
 }: LineupPitchProps) {
   const isTile = markerStyle === 'tile';
+  const isRing = markerStyle === 'ring';
+  // The shape being drawn. Off the ball (and unset) is `x`/`y`, the same
+  // objects the caller passed, so a lineup with no on-ball positions draws
+  // exactly what it always has. On the ball moves each slot that has one.
+  const slots: LineupSlot[] =
+    state === 'on'
+      ? givenSlots.map((slot) =>
+          slot.onBall ? { ...slot, x: slot.onBall.x, y: slot.onBall.y } : slot
+        )
+      : givenSlots;
   // Rendered width of the root, to turn viewBox units into CSS px. Only the
   // tile style reads it (for the 32px photo floor, the 11px name floor and
   // the 44px touch target); it stays 0 until laid out, which every floor
@@ -916,14 +1142,14 @@ export function LineupPitch({
   const [rootPx, setRootPx] = useState(0);
   useLayoutEffect(() => {
     const el = rootRef.current;
-    if (!el || !(isTile || editable)) return;
+    if (!el || !(isTile || isRing || editable)) return;
     const read = () => setRootPx(el.getBoundingClientRect().width);
     read();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isTile, editable]);
+  }, [isTile, isRing, editable]);
   // `null` unless a `LineupCard` is rendering this pitch as its body. The
   // card's body slot is a fixed box rather than a free-height column, which
   // is the one situation where the pitch has to fit its HEIGHT and run its
@@ -993,7 +1219,12 @@ export function LineupPitch({
       markerSizeRaw !== undefined ? markerSizeRaw * 2 : TILE_PHOTO_FRACTION * (200 / 3);
     return pxPerUnit > 0 ? Math.max(design, TILE_MIN_PHOTO_PX / pxPerUnit) : design;
   })();
-  const markerSize = isTile ? finitePositive(tilePhoto / 2, 2.96) : discMarkerSize;
+  const ring = ringGeometry(rootPx, pxPerUnit);
+  const markerSize = isTile
+    ? finitePositive(tilePhoto / 2, 2.96)
+    : isRing
+      ? finitePositive(ring.r, 3.34)
+      : discMarkerSize;
   // Name / role-label sizing stays PROPORTIONAL to markerSize (derived, not a
   // second hardcoded constant) so a fullscreen or custom marker size scales
   // the whole marker+label unit together instead of the label lagging behind
@@ -1048,7 +1279,7 @@ export function LineupPitch({
   // a post-paint measuring pass a chance to run.
   const nameChips = (() => {
     // Tiles carry their own name; see `tileLabels`.
-    if (!showNames || isTile) return [];
+    if (!showNames || isTile || isRing) return [];
     // The frame the pitch actually renders into, gutter included — asked of
     // `Pitch` itself rather than re-derived here, because the gutter is scaled
     // per axis under `fillEdgeToEdge` and a second copy of that rule would be
@@ -1182,6 +1413,32 @@ export function LineupPitch({
     setDrag(null);
   };
 
+  // The builder's HTML layer over the pitch box. Without `renderOverlay` the
+  // pitch is returned bare, so every other caller's markup is unchanged.
+  const wrapOverlay = (pitch: ReactNode) => {
+    if (!renderOverlay) return pitch;
+    const frameW = unitFrame.maxX - unitFrame.minX;
+    const frameH = unitFrame.maxY - unitFrame.minY;
+    const overlay: LineupPitchOverlay = {
+      pointFor: (index) => {
+        const slot = slots[index];
+        if (!slot) return { left: 50, top: 50 };
+        const p = toScreen(finite(slot.x), finite(slot.y), orientation, true);
+        return {
+          left: ((p.x - unitFrame.minX) / frameW) * 100,
+          top: ((p.y - unitFrame.minY) / frameH) * 100,
+        };
+      },
+      markerRadiusPx: pxPerUnit > 0 ? markerSize * pxPerUnit : 0,
+    };
+    return (
+      <div data-slot="lineup-pitch-overlay-box" className="relative">
+        {pitch}
+        <div className="pointer-events-none absolute inset-0">{renderOverlay(overlay)}</div>
+      </div>
+    );
+  };
+
   return (
     // Inter-first sans (product decision): opt out of the host page's editorial
     // serif so the chip + the pitch's SVG labels render in Inter.
@@ -1202,110 +1459,291 @@ export function LineupPitch({
         </div>
       )}
 
-      <Pitch
-        variant="full"
-        theme={theme}
-        grassColor={resolvedGrassColor}
-        lineColor={lineColor}
-        fit={fit}
-        orientation={orientation}
-        fillEdgeToEdge
-        zones={zones}
-        padding={finite(pitchPadding, inCard ? 0 : 7)}
-      >
-        {slots.map((slot, index) => {
-          // `position` is SCREEN space (post-`toScreen`) — every render usage
-          // below (marker glyph, rings, name/role labels) draws directly at
-          // this anchor with plain, unrotated local offsets, exactly as
-          // before this prop existed. `slot.x`/`slot.y` themselves stay
-          // untouched, normalized pitch-space values throughout — the
-          // formation data never changes with orientation, only where it
-          // lands on screen. The trailing `true` matches this pitch's
-          // `fillEdgeToEdge` above, so markers land in the same (non-square)
-          // screen space the pitch markings themselves now render in.
-          const position = toScreen(finite(slot.x), finite(slot.y), orientation, true);
-          const isSelected = selectedSlotIndex === index;
-          // In the builder (`editable`), every slot click opens the assignment
-          // picker. In the reader, only FILLED slots can be interactive, and
-          // only to report the player out via `onPlayerClick` (e.g. a link to
-          // their entity page) — empty slots have nothing to click through to.
-          const interactive = editable
-            ? Boolean(onSlotClick)
-            : Boolean(slot.player && onPlayerClick);
-          const handleClick = interactive
-            ? () => {
-                // Swallow the synthetic click a completed drag leaves behind —
-                // see `suppressNextClickRef`'s declaration above.
-                if (suppressNextClickRef.current) {
-                  suppressNextClickRef.current = false;
-                  return;
-                }
-                if (editable) onSlotClick?.(index);
-                else if (slot.player) onPlayerClick?.(slot.player, index);
-              }
-            : undefined;
-          const isBeingDragged = Boolean(
-            dragEnabled && drag && drag.dragging && drag.fromIndex === index
-          );
-          const isDropTarget = Boolean(
-            dragEnabled &&
-            drag &&
-            drag.dragging &&
-            drag.targetIndex === index &&
-            drag.fromIndex !== index
-          );
-          // Only filled markers are drag SOURCES (there's nothing to lift off
-          // an empty slot); any slot can still be a drop TARGET, handled via
-          // pointer capture on the source, so targets need no handlers of
-          // their own.
-          const dragHandlers =
-            dragEnabled && slot.player
-              ? {
-                  onPointerDown: (e: React.PointerEvent<SVGGElement>) =>
-                    handleMarkerPointerDown(e, index),
-                  onPointerMove: handleMarkerPointerMove,
-                  onPointerUp: handleMarkerPointerUp,
-                  onPointerCancel: handleMarkerPointerCancel,
+      {wrapOverlay(
+        <Pitch
+          variant="full"
+          theme={theme}
+          grassColor={resolvedGrassColor}
+          lineColor={lineColor}
+          fit={fit}
+          orientation={orientation}
+          fillEdgeToEdge
+          zones={zones}
+          padding={finite(pitchPadding, inCard ? 0 : 7)}
+        >
+          {slots.map((slot, index) => {
+            // `position` is SCREEN space (post-`toScreen`) — every render usage
+            // below (marker glyph, rings, name/role labels) draws directly at
+            // this anchor with plain, unrotated local offsets, exactly as
+            // before this prop existed. `slot.x`/`slot.y` themselves stay
+            // untouched, normalized pitch-space values throughout — the
+            // formation data never changes with orientation, only where it
+            // lands on screen. The trailing `true` matches this pitch's
+            // `fillEdgeToEdge` above, so markers land in the same (non-square)
+            // screen space the pitch markings themselves now render in.
+            const position = toScreen(finite(slot.x), finite(slot.y), orientation, true);
+            const isSelected = selectedSlotIndex === index;
+            // In the builder (`editable`), every slot click opens the assignment
+            // picker. In the reader, only FILLED slots can be interactive, and
+            // only to report the player out via `onPlayerClick` (e.g. a link to
+            // their entity page) — empty slots have nothing to click through to.
+            const interactive = editable
+              ? Boolean(onSlotClick)
+              : Boolean(slot.player && onPlayerClick);
+            const handleClick = interactive
+              ? () => {
+                  // Swallow the synthetic click a completed drag leaves behind —
+                  // see `suppressNextClickRef`'s declaration above.
+                  if (suppressNextClickRef.current) {
+                    suppressNextClickRef.current = false;
+                    return;
+                  }
+                  if (editable) onSlotClick?.(index);
+                  else if (slot.player) onPlayerClick?.(slot.player, index);
                 }
               : undefined;
-          // `touch-none` (full gesture takeover) is needed only on a filled,
-          // drag-enabled marker — it's what lets a touch drag survive without
-          // the page's native scroll hijacking it (see the comment below).
-          // Every OTHER interactive slot (a tap-only empty slot, or a filled
-          // marker with no drag wired up) instead gets `touch-manipulation`:
-          // it removes the ~300ms tap delay and — the point here — disables
-          // the double-tap-to-zoom gesture on that element, without blocking
-          // single-finger scroll/pan the way `touch-none` would. Prevents the
-          // "tapping a slot zooms the page" mobile complaint on every tap
-          // target, not just the ones that can be dragged.
-          const touchActionClass =
-            dragEnabled && slot.player ? 'touch-none' : interactive && 'touch-manipulation';
+            const isBeingDragged = Boolean(
+              dragEnabled && drag && drag.dragging && drag.fromIndex === index
+            );
+            const isDropTarget = Boolean(
+              dragEnabled &&
+              drag &&
+              drag.dragging &&
+              drag.targetIndex === index &&
+              drag.fromIndex !== index
+            );
+            // Only filled markers are drag SOURCES (there's nothing to lift off
+            // an empty slot); any slot can still be a drop TARGET, handled via
+            // pointer capture on the source, so targets need no handlers of
+            // their own.
+            const dragHandlers =
+              dragEnabled && slot.player
+                ? {
+                    onPointerDown: (e: React.PointerEvent<SVGGElement>) =>
+                      handleMarkerPointerDown(e, index),
+                    onPointerMove: handleMarkerPointerMove,
+                    onPointerUp: handleMarkerPointerUp,
+                    onPointerCancel: handleMarkerPointerCancel,
+                  }
+                : undefined;
+            // `touch-none` (full gesture takeover) is needed only on a filled,
+            // drag-enabled marker — it's what lets a touch drag survive without
+            // the page's native scroll hijacking it (see the comment below).
+            // Every OTHER interactive slot (a tap-only empty slot, or a filled
+            // marker with no drag wired up) instead gets `touch-manipulation`:
+            // it removes the ~300ms tap delay and — the point here — disables
+            // the double-tap-to-zoom gesture on that element, without blocking
+            // single-finger scroll/pan the way `touch-none` would. Prevents the
+            // "tapping a slot zooms the page" mobile complaint on every tap
+            // target, not just the ones that can be dragged.
+            const touchActionClass =
+              dragEnabled && slot.player ? 'touch-none' : interactive && 'touch-manipulation';
 
-          if (slot.player) {
-            const player = slot.player;
+            if (slot.player) {
+              const player = slot.player;
+              return (
+                <g
+                  key={`slot-${index}`}
+                  onClick={handleClick}
+                  {...dragHandlers}
+                  role={interactive ? 'button' : undefined}
+                  aria-label={player.name}
+                  opacity={isBeingDragged ? 0.3 : undefined}
+                  className={cn(
+                    'transition-transform',
+                    interactive && 'cursor-pointer',
+                    // `touch-action` must be set up-front (it's read at the start
+                    // of a touch sequence, not mid-gesture): `touch-none` when
+                    // this marker can be dragged (so a touch drag isn't hijacked
+                    // by the page's native scroll), else `touch-manipulation`
+                    // (kills the double-tap-zoom gesture while still allowing
+                    // normal scroll/pan) — see `touchActionClass` above. Scoped
+                    // to the marker itself, so touching the grass between
+                    // markers is untouched.
+                    touchActionClass
+                  )}
+                >
+                  {isSelected && !isBeingDragged && !isRing && (
+                    <circle
+                      cx={position.x}
+                      cy={position.y}
+                      r={markerSize + 1}
+                      fill="none"
+                      stroke="white"
+                      strokeWidth="0.3"
+                      opacity="0.6"
+                    />
+                  )}
+
+                  {isDropTarget && (
+                    <circle
+                      cx={position.x}
+                      cy={position.y}
+                      r={markerSize + 1.6}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth="0.7"
+                      className="animate-pulse"
+                    />
+                  )}
+
+                  {/* pointerEvents explicit (not relying on MarkerGlyph's default):
+                    a headshot marker must stay independently clickable — see the
+                    0.5.7 fix where SvgHeadshot's own default ('none') otherwise
+                    swallows the click before it reaches this `<g>`. */}
+                  {isRing ? (
+                    <>
+                      {editable && pxPerUnit > 0 && (
+                        <circle
+                          cx={position.x}
+                          cy={position.y}
+                          r={hitRadius(markerSize)}
+                          fill="transparent"
+                        />
+                      )}
+                      <RingGlyph
+                        x={position.x}
+                        y={position.y}
+                        r={markerSize}
+                        px={ring.px}
+                        player={player}
+                        markerContent={markerContent}
+                        color={color}
+                        numberColor={numberColor}
+                      />
+                      {showNames && (
+                        <text
+                          x={position.x}
+                          y={position.y + markerSize + ring.gap + ring.label * 0.8}
+                          textAnchor="middle"
+                          fill="#cccccc"
+                          fontSize={ring.label}
+                          fontWeight="700"
+                          style={{ pointerEvents: 'none' }}
+                        >
+                          {surname(player.name)}
+                        </text>
+                      )}
+                    </>
+                  ) : isTile ? (
+                    <TileGlyph
+                      x={position.x}
+                      y={position.y}
+                      player={player}
+                      photo={markerSize * 2}
+                      markerContent={markerContent}
+                      color={color}
+                      numberColor={numberColor}
+                      labelColor={labelColor}
+                      fontSize={nameFontSize}
+                      label={tileLabels.get(index)}
+                      hit={editable ? hitRadius(markerSize) : undefined}
+                    />
+                  ) : (
+                    <MarkerGlyph
+                      x={position.x}
+                      y={position.y}
+                      player={player}
+                      markerSize={markerSize}
+                      markerContent={markerContent}
+                      color={color}
+                      numberColor={numberColor}
+                      pointerEvents="auto"
+                    />
+                  )}
+
+                  {/* The name chip is NOT drawn here — see the second pass below
+                    this map for why it has to outlive its own slot's <g>. */}
+                </g>
+              );
+            }
+
+            // Empty slot — a placeholder circle. Dashed + inviting when editable,
+            // faint and static in the reader. Also a valid drop target while a
+            // drag is active: dropping a filled marker here MOVES the player in
+            // (there's no player already here to displace).
+            if (isRing) {
+              return (
+                <g
+                  key={`slot-${index}`}
+                  onClick={handleClick}
+                  role={interactive ? 'button' : undefined}
+                  aria-label={interactive ? `Add ${slot.role ?? 'player'}` : slot.role}
+                  data-slot="lineup-ring-empty"
+                  className={cn(interactive && 'cursor-pointer', touchActionClass)}
+                >
+                  {isDropTarget && (
+                    <circle
+                      cx={position.x}
+                      cy={position.y}
+                      r={markerSize + 1.6 * (ring.px * 6)}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={ring.stroke}
+                      className="animate-pulse"
+                    />
+                  )}
+                  <circle
+                    cx={position.x}
+                    cy={position.y}
+                    r={editable && pxPerUnit > 0 ? hitRadius(markerSize) : markerSize}
+                    fill="transparent"
+                  />
+                  <circle
+                    cx={position.x}
+                    cy={position.y}
+                    r={markerSize}
+                    fill={isSelected ? 'rgba(255,255,255,0.06)' : 'none'}
+                    stroke={isSelected ? '#cccccc' : RING_GREY}
+                    strokeWidth={ring.stroke}
+                    strokeDasharray={`${ring.stroke * 2.4} ${ring.stroke * 1.8}`}
+                  />
+                  {interactive && (
+                    <g stroke="#cccccc" strokeWidth={ring.stroke * 0.9} strokeLinecap="round">
+                      <line
+                        x1={position.x - 5 * ring.px}
+                        y1={position.y}
+                        x2={position.x + 5 * ring.px}
+                        y2={position.y}
+                      />
+                      <line
+                        x1={position.x}
+                        y1={position.y - 5 * ring.px}
+                        x2={position.x}
+                        y2={position.y + 5 * ring.px}
+                      />
+                    </g>
+                  )}
+                  {slot.role && (
+                    <text
+                      x={position.x}
+                      y={position.y + markerSize + ring.gap + ring.label * 0.8}
+                      textAnchor="middle"
+                      fill={RING_GREY}
+                      fontSize={ring.label}
+                      fontWeight="700"
+                      style={{ pointerEvents: 'none' }}
+                    >
+                      {slot.role}
+                    </text>
+                  )}
+                </g>
+              );
+            }
+
             return (
               <g
                 key={`slot-${index}`}
                 onClick={handleClick}
-                {...dragHandlers}
                 role={interactive ? 'button' : undefined}
-                aria-label={player.name}
-                opacity={isBeingDragged ? 0.3 : undefined}
+                aria-label={interactive ? `Add ${slot.role ?? 'player'}` : slot.role}
                 className={cn(
-                  'transition-transform',
-                  interactive && 'cursor-pointer',
-                  // `touch-action` must be set up-front (it's read at the start
-                  // of a touch sequence, not mid-gesture): `touch-none` when
-                  // this marker can be dragged (so a touch drag isn't hijacked
-                  // by the page's native scroll), else `touch-manipulation`
-                  // (kills the double-tap-zoom gesture while still allowing
-                  // normal scroll/pan) — see `touchActionClass` above. Scoped
-                  // to the marker itself, so touching the grass between
-                  // markers is untouched.
+                  'transition-opacity',
+                  interactive ? 'cursor-pointer opacity-70 hover:opacity-100' : 'opacity-30',
                   touchActionClass
                 )}
               >
-                {isSelected && !isBeingDragged && (
+                {isSelected && (
                   <circle
                     cx={position.x}
                     cy={position.y}
@@ -1313,10 +1751,9 @@ export function LineupPitch({
                     fill="none"
                     stroke="white"
                     strokeWidth="0.3"
-                    opacity="0.6"
+                    opacity="0.5"
                   />
                 )}
-
                 {isDropTarget && (
                   <circle
                     cx={position.x}
@@ -1328,133 +1765,111 @@ export function LineupPitch({
                     className="animate-pulse"
                   />
                 )}
-
-                {/* pointerEvents explicit (not relying on MarkerGlyph's default):
-                    a headshot marker must stay independently clickable — see the
-                    0.5.7 fix where SvgHeadshot's own default ('none') otherwise
-                    swallows the click before it reaches this `<g>`. */}
-                {isTile ? (
-                  <TileGlyph
-                    x={position.x}
-                    y={position.y}
-                    player={player}
-                    photo={markerSize * 2}
-                    markerContent={markerContent}
-                    color={color}
-                    numberColor={numberColor}
-                    labelColor={labelColor}
-                    fontSize={nameFontSize}
-                    label={tileLabels.get(index)}
-                    hit={editable ? hitRadius(markerSize) : undefined}
-                  />
-                ) : (
-                  <MarkerGlyph
-                    x={position.x}
-                    y={position.y}
-                    player={player}
-                    markerSize={markerSize}
-                    markerContent={markerContent}
-                    color={color}
-                    numberColor={numberColor}
-                    pointerEvents="auto"
+                {editable && pxPerUnit > 0 && (
+                  <circle
+                    cx={position.x}
+                    cy={position.y}
+                    r={hitRadius(markerSize)}
+                    fill="transparent"
                   />
                 )}
-
-                {/* The name chip is NOT drawn here — see the second pass below
-                    this map for why it has to outlive its own slot's <g>. */}
-              </g>
-            );
-          }
-
-          // Empty slot — a placeholder circle. Dashed + inviting when editable,
-          // faint and static in the reader. Also a valid drop target while a
-          // drag is active: dropping a filled marker here MOVES the player in
-          // (there's no player already here to displace).
-          return (
-            <g
-              key={`slot-${index}`}
-              onClick={handleClick}
-              role={interactive ? 'button' : undefined}
-              aria-label={interactive ? `Add ${slot.role ?? 'player'}` : slot.role}
-              className={cn(
-                'transition-opacity',
-                interactive ? 'cursor-pointer opacity-70 hover:opacity-100' : 'opacity-30',
-                touchActionClass
-              )}
-            >
-              {isSelected && (
                 <circle
                   cx={position.x}
                   cy={position.y}
-                  r={markerSize + 1}
-                  fill="none"
+                  r={markerSize}
+                  fill="rgba(255,255,255,0.04)"
                   stroke="white"
                   strokeWidth="0.3"
-                  opacity="0.5"
+                  strokeDasharray="0.8 0.7"
                 />
-              )}
-              {isDropTarget && (
-                <circle
-                  cx={position.x}
-                  cy={position.y}
-                  r={markerSize + 1.6}
-                  fill="none"
-                  stroke={color}
-                  strokeWidth="0.7"
-                  className="animate-pulse"
-                />
-              )}
-              {editable && pxPerUnit > 0 && (
-                <circle
-                  cx={position.x}
-                  cy={position.y}
-                  r={hitRadius(markerSize)}
-                  fill="transparent"
-                />
-              )}
-              <circle
-                cx={position.x}
-                cy={position.y}
-                r={markerSize}
-                fill="rgba(255,255,255,0.04)"
-                stroke="white"
-                strokeWidth="0.3"
-                strokeDasharray="0.8 0.7"
-              />
-              {interactive && (
-                <text
-                  x={position.x}
-                  y={position.y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="white"
-                  fontSize={markerSize}
-                  fontWeight="300"
-                  opacity="0.8"
-                  style={{ pointerEvents: 'none' }}
-                >
-                  +
-                </text>
-              )}
-              {slot.role && (
-                <text
-                  x={position.x}
-                  y={position.y + labelBaselineOffset}
-                  textAnchor="middle"
-                  fill={labelColor}
-                  fontSize={roleFontSize}
-                  fontWeight="600"
-                  opacity="0.55"
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {slot.role}
-                </text>
-              )}
-            </g>
-          );
-        })}
+                {interactive && (
+                  <text
+                    x={position.x}
+                    y={position.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="white"
+                    fontSize={markerSize}
+                    fontWeight="300"
+                    opacity="0.8"
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    +
+                  </text>
+                )}
+                {slot.role && (
+                  <text
+                    x={position.x}
+                    y={position.y + labelBaselineOffset}
+                    textAnchor="middle"
+                    fill={labelColor}
+                    fontSize={roleFontSize}
+                    fontWeight="600"
+                    opacity="0.55"
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    {slot.role}
+                  </text>
+                )}
+              </g>
+            );
+          })}
 
-        {/* Name chips — a SECOND pass, deliberately after every marker.
+          {/* Run arrows, after every marker so no neighbour paints over one, and
+            before the names and armband, which stay on top. */}
+          {showRuns &&
+            slots.map((slot, index) => {
+              if (!slot.player || !slot.run) return null;
+              const direction = lineupRunDirection(slot.run, slot.role);
+              if (!direction) return null;
+              const c = toScreen(finite(slot.x), finite(slot.y), orientation, true);
+              const box = (() => {
+                if (isTile) {
+                  const g = tileGeometry(
+                    markerSize * 2,
+                    nameFontSize,
+                    tileLabels.get(index)?.width ?? 0
+                  );
+                  return {
+                    left: -g.width / 2,
+                    right: g.width / 2,
+                    top: g.top,
+                    bottom: g.top + g.height,
+                  };
+                }
+                if (isRing) {
+                  const bottom = showNames ? markerSize + ring.gap + ring.label : markerSize;
+                  return { left: -markerSize, right: markerSize, top: -markerSize, bottom };
+                }
+                const bottom = showNames ? labelBaselineOffset + nameFontSize * 0.6 : markerSize;
+                return { left: -markerSize, right: markerSize, top: -markerSize, bottom };
+              })();
+              return lineupRunVectors(direction, finite(slot.y)).map((v, k) => {
+                const tip = toScreen(
+                  finite(slot.x) + v.dx * 10,
+                  finite(slot.y) + v.dy * 10,
+                  orientation,
+                  true
+                );
+                const len = Math.hypot(tip.x - c.x, tip.y - c.y) || 1;
+                const u = { x: (tip.x - c.x) / len, y: (tip.y - c.y) / len };
+                return (
+                  <RunArrow
+                    key={`run-${index}-${k}`}
+                    cx={c.x}
+                    cy={c.y}
+                    u={u}
+                    box={box}
+                    gap={isRing ? 4 * ring.px : markerSize * 0.12}
+                    length={isRing ? markerSize * 1.2 : markerSize * 0.75}
+                    width={isRing ? 1.25 * ring.px : markerSize * 0.045}
+                    color={isRing ? '#cccccc' : labelColor}
+                  />
+                );
+              });
+            })}
+
+          {/* Name chips — a SECOND pass, deliberately after every marker.
             SVG has no z-index; paint order is document order. Drawing a chip
             inside its own slot's <g> means the NEXT slot's marker paints over
             it, and in a packed formation neighbouring markers sit close enough
@@ -1464,30 +1879,30 @@ export function LineupPitch({
             every marker makes a name unoccludable by another player.
             Labels are `pointer-events: none`, so lifting them out of the slot
             <g> costs no interactivity — the marker still owns the gesture. */}
-        {showNames &&
-          nameChips.map(({ index, x, y, label, width }) => (
-            <g key={`name-${index}`} style={{ pointerEvents: 'none' }}>
-              <NameChip x={x} y={y} width={width} fontSize={nameFontSize} />
-              <text
-                x={x}
-                y={y}
-                textAnchor="middle"
-                fill={labelColor}
-                fontSize={nameFontSize}
-                // Regular (was 600/Semibold) — now that the chip behind it
-                // carries the contrast, the Figma label itself is Inter
-                // Regular, with a slight negative tracking
-                // (`-0.66px` at 22px ≈ `-0.03em`).
-                fontWeight="400"
-                opacity="0.9"
-                style={{ pointerEvents: 'none', letterSpacing: '-0.03em' }}
-              >
-                {label}
-              </text>
-            </g>
-          ))}
+          {showNames &&
+            nameChips.map(({ index, x, y, label, width }) => (
+              <g key={`name-${index}`} style={{ pointerEvents: 'none' }}>
+                <NameChip x={x} y={y} width={width} fontSize={nameFontSize} />
+                <text
+                  x={x}
+                  y={y}
+                  textAnchor="middle"
+                  fill={labelColor}
+                  fontSize={nameFontSize}
+                  // Regular (was 600/Semibold) — now that the chip behind it
+                  // carries the contrast, the Figma label itself is Inter
+                  // Regular, with a slight negative tracking
+                  // (`-0.66px` at 22px ≈ `-0.03em`).
+                  fontWeight="400"
+                  opacity="0.9"
+                  style={{ pointerEvents: 'none', letterSpacing: '-0.03em' }}
+                >
+                  {label}
+                </text>
+              </g>
+            ))}
 
-        {/* Captain armband — a THIRD pass, after the chips.
+          {/* Captain armband — a THIRD pass, after the chips.
             Same paint-order reasoning as the chips above (SVG has no z-index),
             taken one step further: the badge is the one mark on the board that
             identifies a player rather than merely naming them, so nothing —
@@ -1496,76 +1911,88 @@ export function LineupPitch({
             the armband is player identity, not a label, and a board with names
             turned off still has a captain.
             Only the FIRST flagged player is drawn; see `isCaptain`'s doc. */}
-        {captainIndex !== -1 &&
-          (() => {
-            const slot = slots[captainIndex]!;
-            const position = toScreen(finite(slot.x), finite(slot.y), orientation, true);
-            return (
-              <CaptainArmband
-                x={position.x}
-                y={position.y}
-                markerSize={markerSize}
-                corner={isTile}
-              />
-            );
-          })()}
+          {captainIndex !== -1 &&
+            (() => {
+              const slot = slots[captainIndex]!;
+              const position = toScreen(finite(slot.x), finite(slot.y), orientation, true);
+              return (
+                <CaptainArmband
+                  x={position.x}
+                  y={position.y}
+                  markerSize={markerSize}
+                  corner={isTile}
+                />
+              );
+            })()}
 
-        {/* Drag ghost: the dragged player's marker, floating at the live pointer
+          {/* Drag ghost: the dragged player's marker, floating at the live pointer
             position — rendered LAST so it paints on top of every slot (SVG has
             no z-index; paint order is document order). The in-place marker at
             the origin slot stays mounted, just dimmed (`isBeingDragged` above);
             this ghost is a pure visual overlay with `pointer-events: none` — the
             origin marker's `<g>` still holds the pointer capture and keeps
             handling the gesture throughout. */}
-        {dragEnabled &&
-          drag?.dragging &&
-          (() => {
-            const origin = slots[drag.fromIndex];
-            if (!origin?.player) return null;
-            // `drag.dx`/`drag.dy` are a normalized-space offset (see
-            // `DragGesture`'s doc comment) — add them to the origin slot's
-            // own normalized position, THEN convert to screen space for
-            // rendering, so the ghost tracks the pointer correctly in
-            // either orientation. `true`: same `fillEdgeToEdge` remap as the
-            // in-place marker's `position` above.
-            const ghost = toScreen(
-              finite(origin.x) + drag.dx,
-              finite(origin.y) + drag.dy,
-              orientation,
-              true
-            );
-            return (
-              <g style={{ pointerEvents: 'none' }} className="drop-shadow-lg">
-                {isTile ? (
-                  <TileGlyph
-                    x={ghost.x}
-                    y={ghost.y}
-                    player={origin.player}
-                    photo={markerSize * 2.1}
-                    markerContent={markerContent}
-                    color={color}
-                    numberColor={numberColor}
-                    labelColor={labelColor}
-                    fontSize={nameFontSize}
-                    label={tileLabels.get(drag.fromIndex)}
-                  />
-                ) : (
-                  <MarkerGlyph
-                    x={ghost.x}
-                    y={ghost.y}
-                    player={origin.player}
-                    markerSize={markerSize * 1.06}
-                    markerContent={markerContent}
-                    color={color}
-                    numberColor={numberColor}
-                    ringColor="white"
-                    pointerEvents="none"
-                  />
-                )}
-              </g>
-            );
-          })()}
-      </Pitch>
+          {dragEnabled &&
+            drag?.dragging &&
+            (() => {
+              const origin = slots[drag.fromIndex];
+              if (!origin?.player) return null;
+              // `drag.dx`/`drag.dy` are a normalized-space offset (see
+              // `DragGesture`'s doc comment) — add them to the origin slot's
+              // own normalized position, THEN convert to screen space for
+              // rendering, so the ghost tracks the pointer correctly in
+              // either orientation. `true`: same `fillEdgeToEdge` remap as the
+              // in-place marker's `position` above.
+              const ghost = toScreen(
+                finite(origin.x) + drag.dx,
+                finite(origin.y) + drag.dy,
+                orientation,
+                true
+              );
+              return (
+                <g style={{ pointerEvents: 'none' }} className="drop-shadow-lg">
+                  {isRing ? (
+                    <RingGlyph
+                      x={ghost.x}
+                      y={ghost.y}
+                      r={markerSize * 1.06}
+                      px={ring.px}
+                      player={origin.player}
+                      markerContent={markerContent}
+                      color={color}
+                      numberColor={numberColor}
+                    />
+                  ) : isTile ? (
+                    <TileGlyph
+                      x={ghost.x}
+                      y={ghost.y}
+                      player={origin.player}
+                      photo={markerSize * 2.1}
+                      markerContent={markerContent}
+                      color={color}
+                      numberColor={numberColor}
+                      labelColor={labelColor}
+                      fontSize={nameFontSize}
+                      label={tileLabels.get(drag.fromIndex)}
+                    />
+                  ) : (
+                    <MarkerGlyph
+                      x={ghost.x}
+                      y={ghost.y}
+                      player={origin.player}
+                      markerSize={markerSize * 1.06}
+                      markerContent={markerContent}
+                      color={color}
+                      numberColor={numberColor}
+                      ringColor="white"
+                      pointerEvents="none"
+                    />
+                  )}
+                </g>
+              );
+            })()}
+        </Pitch>
+      )}
     </div>
   );
 }

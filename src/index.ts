@@ -45,6 +45,8 @@ export type {
   LineupSlot,
   LineupSlotPlayer,
   LineupMarkerContent,
+  LineupPitchState,
+  LineupPitchOverlay,
   LineupShareCardProps,
   LineupShareRatio,
 } from './football/compositions/index';
@@ -53,9 +55,23 @@ export type {
 export {
   getFormationTemplate,
   FORMATION_OPTIONS,
+  IN_POSSESSION_FORMATION_OPTIONS,
   DEFAULT_FORMATION,
 } from './football/data/formations';
 export type { FormationSlotTemplate } from './football/data/formations';
+
+// Football - Data (runs and role menus for the lineup builder)
+export {
+  LINEUP_ROLE_GROUPS,
+  lineupRoleGroup,
+  lineupRunDirection,
+  lineupRunVectors,
+} from './football/data/lineup-runs';
+export type {
+  LineupRoleGroup,
+  LineupRunOption,
+  LineupRunDirection,
+} from './football/data/lineup-runs';
 
 // Football - Types
 export type {

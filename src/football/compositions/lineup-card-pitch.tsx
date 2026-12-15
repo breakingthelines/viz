@@ -28,6 +28,7 @@ import {
   LineupPitch,
   type LineupMarkerContent,
   type LineupSlot,
+  type LineupPitchState,
 } from '#/football/compositions/lineup-pitch';
 
 /**
@@ -98,6 +99,8 @@ export interface LineupCardPitchProps {
    * is exactly what the card has always drawn.
    */
   pitchView?: LineupCardPitchView;
+  /** Which shape to draw (see `LineupPitch`'s `state`). Unset = off the ball, as before. */
+  state?: LineupPitchState;
 }
 
 /**
@@ -127,6 +130,7 @@ export function LineupCardPitch({
   teamColor = '#2b2b2b',
   numberColor,
   pitchView = 'default',
+  state,
 }: LineupCardPitchProps) {
   return (
     <LineupPitch
@@ -137,6 +141,7 @@ export function LineupCardPitch({
       // rather than left to the prop default — the card must keep drawing this
       // viewpoint whatever that default happens to be.
       orientation="portrait-down"
+      state={state}
       markerContent={markerContent}
       showNames
       editable={false}
