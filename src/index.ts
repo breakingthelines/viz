@@ -37,6 +37,9 @@ export {
   LINEUP_SHARE_PLACEHOLDER_URL,
   lineupShareLayout,
   shareNumberColor,
+  lineupShareTextRegions,
+  measureHeroTone,
+  lineupShareScrim,
 } from './football/compositions/index';
 export type {
   ShotMapProps,
@@ -52,6 +55,8 @@ export type {
   LineupPitchOverlay,
   LineupShareCardProps,
   LineupShareRatio,
+  LineupHeroTone,
+  LineupShareScrim,
 } from './football/compositions/index';
 
 // Football - Data (formation templates for the lineup builder)

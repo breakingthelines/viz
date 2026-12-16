@@ -5,6 +5,14 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.54.0]
+
+### Added
+
+- `LineupShareCard`: a legibility scrim over the photo (owner: "a filter on top of it so you can clearly read names"). A light 10% darken everywhere, then gradients weighted to where the type sits: from the right across the XI column, from the bottom across the title band, from the top across the club name. Each is as strong as white type needs over the brightest part of the photo under it (4.5:1 for the names and the club, 3:1 for the large title), capped at 86% so the photo stays a photo, and absent over a dark photo. The scrim is the photo's dominant colour darkened to 8% lightness and desaturated (the kit colour when the photo has no colour of its own), not grey. A busy photo gets a 6px blur (at 1000px) behind the XI only, feathered at its inner edge. Plain gradients and a CSS blur, so a capture matches the screen.
+- The strength comes from the photo's tone, measured once when the photo is set: `measureHeroTone(file)` downsamples it to a 20x20 grid of relative luminance and finds its dominant colour (`LineupHeroTone`). The host stores the tone with the card and passes it as `heroTone` (`LineupCardViewData.heroTone`); the card crops the grid at render for the ratio and focal point (`lineupShareScrim`, pure). No pixels are read at view time. A photo with no tone gets the scrim a white photo needs.
+- New exports: `measureHeroTone`, `heroToneFromPixels`, `lineupShareScrim`, `lineupShareTextRegions`, `scrimTint`, `relativeLuminance`, `contrastRatio`, `HERO_TONE_COLS`, `HERO_TONE_ROWS`, `SHARE_SCRIM_OVERALL`, `SHARE_SCRIM_MAX`, `SHARE_SCRIM_BUSY`, and the `LineupHeroTone`, `LineupShareScrim`, `LineupShareScrimRegion` and `ShareRect` types. `LineupShareCard` takes `heroTone` and `kitColor`; `lineupShareLayout` also returns `xiWidth`, `xiHeight`, `titleWidth` and `titleBand`.
+
 ## [0.53.0]
 
 ### Fixed

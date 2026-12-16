@@ -68,6 +68,7 @@
 // exports a PNG must render its own unscaled `LineupCardView` offscreen and
 // capture that. See the editor's `LineupCardStage`.
 
+import type { LineupHeroTone } from '#/football/compositions/lineup-share-scrim';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from '#/lib/utils';
 import {
@@ -311,6 +312,11 @@ export interface LineupCardViewData {
    * to the magazine's empty-issue doodle (`LINEUP_SHARE_PLACEHOLDER_URL`).
    */
   placeholderImageUrl?: string;
+  /**
+   * Share-card views only: the photo's measured tone (`measureHeroTone`),
+   * which sets the legibility scrim over the photo.
+   */
+  heroTone?: LineupHeroTone;
   teamColor?: string;
   numberColor?: string;
   /** What the pitch draws in each marker. Defaults to `'headshot'`. */
@@ -361,6 +367,8 @@ export function LineupCardView({
         heroImageUrl={data.heroImageUrl}
         heroFocalPoint={data.heroFocalPoint}
         placeholderImageUrl={data.placeholderImageUrl}
+        heroTone={data.heroTone}
+        kitColor={data.teamColor}
         className={className}
       />
     );

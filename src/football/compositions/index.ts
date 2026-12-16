@@ -36,7 +36,27 @@ export {
   LINEUP_SHARE_PLACEHOLDER_URL,
   lineupShareLayout,
   shareNumberColor,
+  lineupShareTextRegions,
 } from './lineup-share-card';
+export {
+  measureHeroTone,
+  heroToneFromPixels,
+  lineupShareScrim,
+  scrimTint,
+  relativeLuminance,
+  contrastRatio,
+  HERO_TONE_COLS,
+  HERO_TONE_ROWS,
+  SHARE_SCRIM_OVERALL,
+  SHARE_SCRIM_MAX,
+  SHARE_SCRIM_BUSY,
+} from './lineup-share-scrim';
+export type {
+  LineupHeroTone,
+  LineupShareScrim,
+  LineupShareScrimRegion,
+  ShareRect,
+} from './lineup-share-scrim';
 export type { LineupShareCardProps, LineupShareRatio } from './lineup-share-card';
 export { LineupCardPitch } from './lineup-card-pitch';
 export type { LineupCardPitchProps, LineupCardPitchView } from './lineup-card-pitch';
