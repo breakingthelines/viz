@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.57.0]
+
+### Changed
+
+- `SeasonTotals` poster: the rate sits directly under the lead figure and the bars run across the full width below it, instead of a left column holding the rate beside a right column of bars. The empty lower-left corner is gone (owner, 16 Dec 2026).
+
 ## [0.56.0]
 
 ### Changed

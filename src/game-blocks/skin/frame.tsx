@@ -1171,29 +1171,12 @@ function PosterBody(p: BlockFrameProps & { art: PosterArt; paperId: string }) {
         ) : null}
       </div>
       {p.posterCard && p.hero && p.children && !narrow ? (
-        // The season card: the hero's words on the left, its bars on the right.
-        <div
-          style={{
-            marginTop: 14,
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1fr) 330px',
-            columnGap: 28,
-            alignItems: 'start',
-          }}
-        >
-          {/* The figure's baseline sits 0.08 of its size below the art: the rate sits
-              right under it, not centred in a band beside the rows. */}
-          <div
-            style={{
-              minWidth: 0,
-              paddingLeft: 28,
-              paddingTop: Math.round(numberSize * 0.08),
-            }}
-          >
-            {p.hero.under ? <div>{p.hero.under}</div> : null}
-            {p.aside ? <div style={{ marginTop: 14 }}>{p.aside}</div> : null}
-          </div>
-          <div style={{ minWidth: 0 }}>{p.children}</div>
+        // The season card: the rate right under the lead figure, then the bars
+        // across the full width. No column beside the lead, so no empty corner.
+        <div style={{ marginTop: Math.round(numberSize * 0.08) + 10 }}>
+          {p.hero.under ? <div style={{ paddingLeft: 22 }}>{p.hero.under}</div> : null}
+          {p.aside ? <div style={{ marginTop: 14 }}>{p.aside}</div> : null}
+          <div style={{ marginTop: 18 }}>{p.children}</div>
         </div>
       ) : (
         <PosterStack p={p} />
