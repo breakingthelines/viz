@@ -221,6 +221,8 @@ export async function captureElementToPng(
   // Collapse export-ignored chrome (e.g. the save button) so its siblings
   // reflow flush before capture. Restored afterwards.
   const restoreHidden = hideExportIgnored(element);
+  // A game block draws its BTL footer only in a picture: reveal it for the file.
+  const restoreBrand = showExportBrand(element);
   // Expand any horizontal-scroll container (e.g. a wide multi-column career
   // table in an overflow-x-auto box) so the WHOLE table is captured, not just
   // the visible width. Must run before buildCaptureOptions measures the box.
@@ -229,6 +231,7 @@ export async function captureElementToPng(
     return await toPng(element, buildCaptureOptions(element, options));
   } finally {
     restoreExpand();
+    restoreBrand();
     restoreHidden();
     restoreImgSvgs();
     restoreSvgImages();
@@ -248,6 +251,27 @@ function hideExportIgnored(element: HTMLElement): () => void {
   const nodes = Array.from(element.querySelectorAll<HTMLElement>('[data-export-ignore="true"]'));
   const previous = nodes.map((node) => node.style.display);
   for (const node of nodes) node.style.display = 'none';
+  return () => {
+    nodes.forEach((node, i) => {
+      node.style.display = previous[i];
+    });
+  };
+}
+
+/**
+ * Show the game block footer (`data-block-colophon`, with its BTL wordmark
+ * `data-block-brand`) for the capture. On screen a block draws no wordmark
+ * row; in a saved or shared picture the mark is the card's branding. Restored
+ * straight after.
+ */
+export function showExportBrand(element: HTMLElement): () => void {
+  const nodes = Array.from(
+    element.querySelectorAll<HTMLElement>('[data-block-colophon], [data-block-brand]')
+  );
+  const previous = nodes.map((node) => node.style.display);
+  for (const node of nodes) {
+    node.style.display = node.hasAttribute('data-block-colophon') ? 'flex' : 'inline-flex';
+  }
   return () => {
     nodes.forEach((node, i) => {
       node.style.display = previous[i];

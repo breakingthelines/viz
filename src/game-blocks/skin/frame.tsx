@@ -169,8 +169,8 @@ function cssId(raw: string): string {
 /**
  * The frame every game block renders in, in the author's chosen look. It owns
  * the title, context, subheading, the hero figure's placement, the locked
- * note, the colophon (BTL mark and wordmark bottom left; a licensed provider's
- * mark bottom right when one is required) and the Save image action, which
+ * note, the colophon (BTL mark and wordmark bottom left in a picture only; a
+ * licensed provider's mark bottom right when one is required) and the Save image action, which
  * appears on hover or focus and is never part of the saved image.
  */
 export function BlockFrame(props: BlockFrameProps) {
@@ -248,7 +248,7 @@ export function BlockFrame(props: BlockFrameProps) {
           <EditorialBody {...props} />
         )}
         <LockedNote lockedNote={props.lockedNote} />
-        <Colophon provider={props.provider} />
+        <Colophon provider={props.provider} capturing={capturing} />
         {density !== 'tile' && actions === 'frame' ? (
           <SaveAction visible={hover} busy={saving} onSave={onSave} />
         ) : null}
@@ -290,20 +290,30 @@ function LockedNote({ lockedNote }: { lockedNote?: string }) {
   );
 }
 
-function Colophon({ provider }: { provider?: 'statsbomb' }) {
+/**
+ * The block's foot. The BTL wordmark is drawn only in a picture (Save image,
+ * Share): the capture shows `data-block-colophon` and `data-block-brand`, see
+ * `showExportBrand` in utils/export. On a page, in a widget, a Thought or a
+ * preview the block sits under BTL's own mark (owner, 16 Dec 2026). A licensed
+ * provider's mark is always drawn.
+ */
+function Colophon({ provider, capturing }: { provider?: 'statsbomb'; capturing: boolean }) {
   return (
     <footer
+      data-block-colophon=""
       style={{
+        display: provider || capturing ? 'flex' : 'none',
         marginTop: 24,
         paddingTop: 12,
         borderTop: '1px solid var(--btl-block-line)',
-        display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
       }}
     >
-      <BtlWordmark />
+      <span data-block-brand="" style={{ display: capturing ? 'inline-flex' : 'none' }}>
+        <BtlWordmark />
+      </span>
       {provider ? <ProviderMark provider={provider} /> : null}
     </footer>
   );
@@ -1168,10 +1178,18 @@ function PosterBody(p: BlockFrameProps & { art: PosterArt; paperId: string }) {
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1fr) 330px',
             columnGap: 28,
-            alignItems: 'center',
+            alignItems: 'start',
           }}
         >
-          <div style={{ minWidth: 0, paddingLeft: 28 }}>
+          {/* The figure's baseline sits 0.08 of its size below the art: the rate sits
+              right under it, not centred in a band beside the rows. */}
+          <div
+            style={{
+              minWidth: 0,
+              paddingLeft: 28,
+              paddingTop: Math.round(numberSize * 0.08),
+            }}
+          >
             {p.hero.under ? <div>{p.hero.under}</div> : null}
             {p.aside ? <div style={{ marginTop: 14 }}>{p.aside}</div> : null}
           </div>
