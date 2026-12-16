@@ -95,6 +95,12 @@ describe('Percentile wheel block', () => {
     );
   });
 
+  it('keeps the BTL footer out of the drawn block; it shows only in a picture', () => {
+    const html = render({ ...rows(), look: 'poster' }, PRO);
+    expect(html).toMatch(/<footer data-block-colophon="" style="display:none/);
+    expect(html).toMatch(/data-block-brand="" style="display:none/);
+  });
+
   it('draws in every look with the BTL colophon and no API-Football mark', () => {
     for (const look of ['editorial', 'poster', 'annotated'] as GameBlockLook[]) {
       const html = render({ ...rows(), look }, PRO);

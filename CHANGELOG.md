@@ -5,6 +5,16 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.56.0]
+
+### Changed
+
+- Game blocks draw no BTL wordmark footer on a page, in a widget, a Thought or a preview (owner, 16 Dec 2026). The footer is still in the DOM (`data-block-colophon`, wordmark `data-block-brand`) and the export path reveals it, so Save image and Share keep the BTL mark in the picture file. A licensed provider's mark is always drawn.
+
+### Fixed
+
+- `SeasonTotals` poster: the rate ("0.14 per 90") sits directly under the lead figure instead of floating mid-band beside the rows.
+
 ## [0.55.0]
 
 ### Fixed
