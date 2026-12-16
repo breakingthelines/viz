@@ -70,6 +70,8 @@ function Per90({ cell }: { cell: string }) {
   const read = useGatedCell(cell);
   const font = useBodyFont();
   const { narrow } = useBlockLayout();
+  // No empty "per 90" line when the rate is locked.
+  if (read.state === 'locked') return null;
   const rate = read.state === 'value' && (read.display ?? '').endsWith('%');
   return (
     <span
@@ -95,9 +97,12 @@ function shortValue(display: string | undefined, value: number | undefined): str
   return value >= 10 ? value.toFixed(1) : value.toFixed(2);
 }
 
-function BarValue({ cell }: { cell: string }) {
+function BarValue({ cell, total: totalText }: { cell: string; total?: string | null }) {
   const read = useGatedCell(cell);
   if (read.state === 'value') return <>{shortValue(read.display, read.value)}</>;
+  // A locked per 90 shows the public season total.
+  if (read.state === 'locked' && totalText)
+    return <span data-cell-state="locked">{totalText}</span>;
   return <GatedValue cell={cell} width={28} />;
 }
 
@@ -159,7 +164,7 @@ export function SeasonBars({
             {s.label}
           </span>
           <span style={{ textAlign: 'right', fontWeight: 600, color: 'var(--btl-block-ink-1)' }}>
-            {s.per90Cell ? <BarValue cell={s.per90Cell} /> : '–'}
+            {s.per90Cell ? <BarValue cell={s.per90Cell} total={total(s)} /> : '–'}
           </span>
           {ranked ? s.percentileCell ? <BarFill cell={s.percentileCell} /> : <span /> : null}
         </div>

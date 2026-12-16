@@ -16,6 +16,11 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 - `LineupCardCarousel`: Left and Right on the focused track move one view, Home and End go to the ends. Up and Down are left to the page. Keys pressed on a control inside a slide are left to that control.
 - `LineupCardCarousel`: previous and next arrows beside the indicator bars, for a fine pointer only (a touch screen swipes). Disabled at the ends and out of the tab order, since the keyboard already has the track's keys and the bars.
+## [0.54.1]
+
+### Fixed
+
+- `SeasonTotals`: a locked per 90 row shows the public season total in its place, and a locked per 90 draws no empty "per 90" line, so the poster look never shows a single number on a card a signed-out reader sees (owner, 2026-12-16).
 
 ## [0.54.0]
 
