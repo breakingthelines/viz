@@ -101,7 +101,8 @@ function BarValue({ cell, total: totalText }: { cell: string; total?: string | n
   const read = useGatedCell(cell);
   if (read.state === 'value') return <>{shortValue(read.display, read.value)}</>;
   // A locked per 90 shows the public season total.
-  if (read.state === 'locked' && totalText) return <>{totalText}</>;
+  if (read.state === 'locked' && totalText)
+    return <span data-cell-state="locked">{totalText}</span>;
   return <GatedValue cell={cell} width={28} />;
 }
 
