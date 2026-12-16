@@ -5,6 +5,13 @@ import { finite } from '#/football/lib/finite';
 import { surname } from '#/football/lib/player-name';
 import type { LineupCardFocalPoint } from '#/football/compositions/lineup-card';
 import type { LineupSlotPlayer } from '#/football/compositions/lineup-pitch';
+import {
+  lineupShareScrim,
+  withAlpha,
+  type LineupHeroTone,
+  type LineupShareScrim,
+  type ShareRect,
+} from '#/football/compositions/lineup-share-scrim';
 
 /** The five share-card aspect ratios the lineup builder offers. */
 export type LineupShareRatio = '2:3' | '3:2' | '1:1' | '9:16' | '16:9';
@@ -118,6 +125,13 @@ export function lineupShareLayout(
   // would reach it: then it sits just above the band.
   const column = natural * fit;
   const xiCentre = Math.max(top + column / 2, Math.min(height / 2, height - bottom - column / 2));
+  // How wide the XI and the title are drawn, estimated the same way, so the
+  // scrim can be weighted to where the type actually sits.
+  const xiWidth = longest * nameSize * fit + 28 * k * fit * 2.4;
+  const titleWidth = Math.min(
+    titleMaxWidth,
+    (title.trim().length * TITLE_EM_PER_CHAR * titleSize) / Math.max(1, titleLines)
+  );
   return {
     width,
     height,
@@ -132,6 +146,10 @@ export function lineupShareLayout(
     nameSize: nameSize * fit,
     nameMaxWidth,
     xiCentre,
+    xiWidth,
+    xiHeight: column,
+    titleWidth,
+    titleBand,
     // Owner: the numbers were too small to read in the preview. 28 on a 44
     // name is still clearly the smaller type.
     numberSize: 28 * k * fit,
@@ -162,7 +180,42 @@ export interface LineupShareCardProps {
    * path, as it is for the magazine; defaults to {@link LINEUP_SHARE_PLACEHOLDER_URL}.
    */
   placeholderImageUrl?: string;
+  /**
+   * The photo's measured tone (`measureHeroTone`, stored with the card when
+   * the photo is set). It sets the legibility scrim's strength per text region
+   * and its colour. Without it, a photo gets the scrim a white photo needs.
+   */
+  heroTone?: LineupHeroTone;
+  /** The kit colour, which tints the scrim when the photo has no colour of its own. */
+  kitColor?: string;
   className?: string;
+}
+
+/**
+ * The text regions of a laid-out card, for the scrim: the XI column, the
+ * title band and the club name's corner.
+ */
+export function lineupShareTextRegions(L: ReturnType<typeof lineupShareLayout>): {
+  names: ShareRect;
+  title: ShareRect;
+  top: ShareRect;
+} {
+  const pad = 8 * L.k;
+  return {
+    names: {
+      x0: L.width - L.margin - L.xiWidth - pad,
+      y0: L.xiCentre - L.xiHeight / 2 - pad,
+      x1: L.width - L.margin + pad,
+      y1: L.xiCentre + L.xiHeight / 2 + pad,
+    },
+    title: {
+      x0: L.titleLeft - pad,
+      y0: L.height - L.margin - L.titleBand - pad,
+      x1: L.titleLeft + L.titleWidth + pad,
+      y1: L.height - L.margin + pad,
+    },
+    top: { x0: L.width * 0.6, y0: 0, x1: L.width, y1: L.margin * 3 },
+  };
 }
 
 /**
@@ -208,10 +261,22 @@ export function LineupShareCard({
   heroImageUrl,
   heroFocalPoint,
   placeholderImageUrl = LINEUP_SHARE_PLACEHOLDER_URL,
+  heroTone,
+  kitColor,
   className,
 }: LineupShareCardProps) {
   const names = players.map((p) => surname(p.name));
   const L = lineupShareLayout(ratio, players.length, title, names);
+  const scrim = heroImageUrl
+    ? lineupShareScrim({
+        tone: heroTone,
+        width: L.width,
+        height: L.height,
+        focal: heroFocalPoint,
+        regions: lineupShareTextRegions(L),
+        kitColor,
+      })
+    : null;
   const x = Math.min(1, Math.max(0, finite(heroFocalPoint?.x ?? 0.5))) * 100;
   const y = Math.min(1, Math.max(0, finite(heroFocalPoint?.y ?? 0.5))) * 100;
   const base: CSSProperties = {
@@ -248,7 +313,10 @@ export function LineupShareCard({
             objectPosition: `${x}% ${y}%`,
           }}
         />
-      ) : (
+      ) : null}
+      {heroImageUrl && scrim ? (
+        <ShareScrim scrim={scrim} L={L} photo={heroImageUrl} position={`${x}% ${y}%`} />
+      ) : heroImageUrl ? null : (
         // The empty magazine issue (design-system FaceDOM's cover with no
         // photo): page tone with its soft top light, the doodle at half
         // strength, then the same 35% scrim the cover lays over its art.
@@ -417,6 +485,94 @@ export function LineupShareCard({
       >
         {title}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The legibility filter over the photo, in the photo's own darkened colour:
+ * a light darken everywhere, then gradients as strong as each text region
+ * needs (the XI column from the right, the title band from the bottom, the
+ * club name's corner from the top), and on a busy photo a soft blur behind
+ * the XI. Plain CSS gradients and a CSS blur on a second copy of the photo,
+ * so a capture of the card draws exactly what the screen does.
+ */
+function ShareScrim({
+  scrim,
+  L,
+  photo,
+  position,
+}: {
+  scrim: LineupShareScrim;
+  L: ReturnType<typeof lineupShareLayout>;
+  photo: string;
+  position: string;
+}) {
+  const t = scrim.tint;
+  const R = lineupShareTextRegions(L);
+  const pct = (px: number, of: number) =>
+    `${Math.max(0, Math.min(100, (px / of) * 100)).toFixed(2)}%`;
+  // The XI from the right edge: solid across the column, fading out over
+  // another fifth of the card.
+  const namesSolid = L.width - R.names.x0;
+  const namesFade = namesSolid + L.width * 0.2;
+  // The title from the bottom edge.
+  const titleSolid = L.height - R.title.y0;
+  const titleFade = titleSolid + L.height * 0.12;
+  const fill = { position: 'absolute', inset: 0, pointerEvents: 'none' } as const;
+  return (
+    <div
+      data-slot="share-scrim"
+      data-tint={t}
+      data-names-alpha={scrim.names.alpha}
+      data-title-alpha={scrim.title.alpha}
+      aria-hidden="true"
+      style={fill}
+    >
+      {scrim.namesBlur > 0 && (
+        <img
+          src={photo}
+          alt=""
+          draggable={false}
+          data-slot="share-scrim-blur"
+          style={{
+            ...fill,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: position,
+            filter: `blur(${scrim.namesBlur}px)`,
+            // Only behind the XI, feathered at its inner edge.
+            WebkitMaskImage: `linear-gradient(to left, #000 ${pct(namesSolid, L.width)}, transparent ${pct(namesSolid + L.width * 0.16, L.width)})`,
+            maskImage: `linear-gradient(to left, #000 ${pct(namesSolid, L.width)}, transparent ${pct(namesSolid + L.width * 0.16, L.width)})`,
+          }}
+        />
+      )}
+      <div style={{ ...fill, background: withAlpha(t, scrim.overall) }} />
+      {scrim.names.alpha > 0 && (
+        <div
+          style={{
+            ...fill,
+            background: `linear-gradient(to left, ${withAlpha(t, scrim.names.alpha)} 0%, ${withAlpha(t, scrim.names.alpha)} ${pct(namesSolid, L.width)}, ${withAlpha(t, 0)} ${pct(namesFade, L.width)})`,
+          }}
+        />
+      )}
+      {scrim.title.alpha > 0 && (
+        <div
+          style={{
+            ...fill,
+            background: `linear-gradient(to top, ${withAlpha(t, scrim.title.alpha)} 0%, ${withAlpha(t, scrim.title.alpha)} ${pct(titleSolid, L.height)}, ${withAlpha(t, 0)} ${pct(titleFade, L.height)})`,
+          }}
+        />
+      )}
+      {scrim.top.alpha > 0 && (
+        <div
+          style={{
+            ...fill,
+            background: `linear-gradient(to bottom, ${withAlpha(t, scrim.top.alpha)} 0%, ${withAlpha(t, 0)} ${pct(L.margin * 5, L.height)})`,
+          }}
+        />
+      )}
     </div>
   );
 }
