@@ -11,7 +11,7 @@ export type {
   PlayerRatingBoardProps,
 } from './player-rating-board';
 
-export { LineupPitch } from './lineup-pitch';
+export { LineupPitch, lineupRingInks } from './lineup-pitch';
 export type {
   LineupPitchProps,
   LineupSlot,
