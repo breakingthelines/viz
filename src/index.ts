@@ -29,6 +29,7 @@ export {
   FormationBoard,
   PlayerRatingBoard,
   LineupPitch,
+  lineupRingInks,
   LineupShareCard,
   LINEUP_SHARE_CARD_SIZE,
   LINEUP_SHARE_RATIOS,
