@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.54.1]
+
+### Fixed
+
+- `SeasonTotals`: a locked per 90 row shows the public season total in its place, and a locked per 90 draws no empty "per 90" line, so the poster look never shows a single number on a card a signed-out reader sees (owner, 2026-12-16).
+
 ## [0.54.0]
 
 ### Added
