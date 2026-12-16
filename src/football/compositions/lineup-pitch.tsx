@@ -658,6 +658,30 @@ const RING_MAX_RADIUS_PX = 24;
 const RING_LABEL_PX = 11;
 const RING_LABEL_GAP_PX = 4;
 const RING_GREY = '#888888';
+/** The builder's lighter grey: the "+" mark, a selected ring, player surnames. */
+const RING_LIGHT = '#cccccc';
+
+/**
+ * The colours the builder ring style draws its empty rings, "+" marks, role
+ * labels, surnames and run arrows in.
+ *
+ * Figma's greys (3414:27382) are tuned for the dark `#1f1f1f` pitch, where
+ * `#888888` is 4.6:1. On the Turf pitch (`#37803a`) the same grey is 1.4:1 and
+ * `#cccccc` is 3.0:1, so the marks wash out into the grass. Turf therefore
+ * draws them all solid in the label colour (white unless the author picked
+ * one: 4.9:1 on Turf), and so does any custom pitch colour, whose label
+ * colour the host has already resolved for contrast against it.
+ */
+export function lineupRingInks(
+  theme: PitchTheme,
+  grassColor: string | undefined,
+  labelColor: string
+): { ring: string; mark: string; label: string; name: string } {
+  if (theme === 'turf' || grassColor !== undefined) {
+    return { ring: labelColor, mark: labelColor, label: labelColor, name: labelColor };
+  }
+  return { ring: RING_GREY, mark: RING_LIGHT, label: RING_GREY, name: RING_LIGHT };
+}
 
 /** Builder slot sizes in viewBox units, from the measured px-per-unit. */
 function isPortraitOrientation(orientation: PitchOrientation): boolean {
@@ -1253,6 +1277,7 @@ export function LineupPitch({
   const fitPxPerUnit =
     pxPerUnit > 0 ? Math.min(pxPerUnit, rootPx / boxAspect / (unitFrame.maxY - unitFrame.minY)) : 0;
   const ring = ringGeometry(rootPx, fitPxPerUnit);
+  const ringInk = lineupRingInks(theme, grassColor, labelColor);
   const markerSize = isTile
     ? finitePositive(tilePhoto / 2, 2.96)
     : isRing
@@ -1661,7 +1686,7 @@ export function LineupPitch({
                           x={position.x}
                           y={position.y + markerSize + ring.gap + ring.label * 0.8}
                           textAnchor="middle"
-                          fill="#cccccc"
+                          fill={ringInk.name}
                           fontSize={ring.label}
                           fontWeight="700"
                           style={{ pointerEvents: 'none' }}
@@ -1738,13 +1763,19 @@ export function LineupPitch({
                     cx={position.x}
                     cy={position.y}
                     r={markerSize}
+                    data-slot="lineup-ring-outline"
                     fill={isSelected ? 'rgba(255,255,255,0.06)' : 'none'}
-                    stroke={isSelected ? '#cccccc' : RING_GREY}
+                    stroke={isSelected ? ringInk.mark : ringInk.ring}
                     strokeWidth={ring.stroke}
                     strokeDasharray={`${ring.stroke * 2.4} ${ring.stroke * 1.8}`}
                   />
                   {interactive && (
-                    <g stroke="#cccccc" strokeWidth={ring.stroke * 0.9} strokeLinecap="round">
+                    <g
+                      data-slot="lineup-ring-plus"
+                      stroke={ringInk.mark}
+                      strokeWidth={ring.stroke * 0.9}
+                      strokeLinecap="round"
+                    >
                       <line
                         x1={position.x - 5 * ring.px}
                         y1={position.y}
@@ -1764,7 +1795,8 @@ export function LineupPitch({
                       x={position.x}
                       y={position.y + markerSize + ring.gap + ring.label * 0.8}
                       textAnchor="middle"
-                      fill={RING_GREY}
+                      data-slot="lineup-ring-role"
+                      fill={ringInk.label}
                       fontSize={ring.label}
                       fontWeight="700"
                       style={{ pointerEvents: 'none' }}
@@ -1784,7 +1816,13 @@ export function LineupPitch({
                 aria-label={interactive ? `Add ${slot.role ?? 'player'}` : slot.role}
                 className={cn(
                   'transition-opacity',
-                  interactive ? 'cursor-pointer opacity-70 hover:opacity-100' : 'opacity-30',
+                  // Faint on the dark pitch; solid on Turf, where a faded white
+                  // mark sinks into the grass (see `lineupRingInks`).
+                  theme === 'turf'
+                    ? interactive && 'cursor-pointer'
+                    : interactive
+                      ? 'cursor-pointer opacity-70 hover:opacity-100'
+                      : 'opacity-30',
                   touchActionClass
                 )}
               >
@@ -1836,7 +1874,7 @@ export function LineupPitch({
                     fill="white"
                     fontSize={markerSize}
                     fontWeight="300"
-                    opacity="0.8"
+                    opacity={theme === 'turf' ? undefined : 0.8}
                     style={{ pointerEvents: 'none' }}
                   >
                     +
@@ -1850,7 +1888,7 @@ export function LineupPitch({
                     fill={labelColor}
                     fontSize={roleFontSize}
                     fontWeight="600"
-                    opacity="0.55"
+                    opacity={theme === 'turf' ? undefined : 0.55}
                     style={{ pointerEvents: 'none' }}
                   >
                     {slot.role}
@@ -1908,7 +1946,7 @@ export function LineupPitch({
                     gap={isRing ? 4 * ring.px : markerSize * 0.12}
                     length={isRing ? markerSize * 1.2 : markerSize * 0.75}
                     width={isRing ? 1.25 * ring.px : markerSize * 0.045}
-                    color={isRing ? '#cccccc' : labelColor}
+                    color={isRing ? ringInk.mark : labelColor}
                   />
                 );
               });
