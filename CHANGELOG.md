@@ -5,6 +5,18 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.55.0]
+
+### Fixed
+
+- `LineupPitch`: on the Turf pitch the builder's empty rings, "+" marks, role labels, surnames and run arrows are solid white (owner: "Why is the text not white when I click Pitch View?"). They used Figma's greys for the dark pitch, `#888888` and `#cccccc`, which are 1.37:1 and 3.03:1 on Turf's `#37803a`; white is 4.87:1. A custom pitch colour draws them in the label colour the host resolved for it. The dark pitch keeps the greys (4.65:1). New export `lineupRingInks(theme, grassColor, labelColor)`.
+- `LineupPitch`: a reader's empty slot on Turf is drawn solid, not at 30% (its ring and role label were 1.73:1 and 1.36:1 on the grass). The dark pitch keeps the faint slot.
+
+### Added
+
+- `LineupCardCarousel`: Left and Right on the focused track move one view, Home and End go to the ends. Up and Down are left to the page. Keys pressed on a control inside a slide are left to that control.
+- `LineupCardCarousel`: previous and next arrows beside the indicator bars, for a fine pointer only (a touch screen swipes). Disabled at the ends and out of the tab order, since the keyboard already has the track's keys and the bars.
+
 ## [0.54.0]
 
 ### Added

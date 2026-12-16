@@ -69,7 +69,15 @@
 // capture that. See the editor's `LineupCardStage`.
 
 import type { LineupHeroTone } from '#/football/compositions/lineup-share-scrim';
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cn } from '#/lib/utils';
 import {
   LineupCard,
@@ -739,6 +747,34 @@ export function LineupCardCarousel({
     travellingTo.current = null;
   }, []);
 
+  /** Move to the slide at `index`, clamped to the ends: the arrows and the keys. */
+  const goTo = (index: number) => {
+    const next = Math.min(Math.max(index, 0), slides.length - 1);
+    if (next === selectedIndex) return;
+    select(next);
+    scrollToIndex(next);
+  };
+
+  /**
+   * Left and Right step ONE slide, Home and End go to the ends. A focused
+   * scroll container would otherwise pan by the browser's line step, which
+   * snap then rounds to whichever slide is nearest, so a key press could move
+   * nowhere. Up and Down are left alone, so they still scroll the page.
+   */
+  const onTrackKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = {
+      ArrowLeft: selectedIndex - 1,
+      ArrowRight: selectedIndex + 1,
+      Home: 0,
+      End: slides.length - 1,
+    }[event.key];
+    // Only the track's own focus: a control inside a slide keeps its keys.
+    if (event.target !== event.currentTarget) return;
+    if (target === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    goTo(target);
+  };
+
   return (
     // NOTE the scale is deliberately NOT set as an inline custom property on
     // this root. Each view reads `var(--btl-lineup-view-k, <viewScale>)`, so
@@ -764,6 +800,7 @@ export function LineupCardCarousel({
         tabIndex={0}
         data-slot="lineup-card-track"
         onScroll={onTrackScroll}
+        onKeyDown={onTrackKeyDown}
         onPointerDown={releaseTravel}
         onTouchStart={releaseTravel}
         onWheel={releaseTravel}
@@ -868,7 +905,19 @@ export function LineupCardCarousel({
         and renaming it to match the new shape would break a consumer to
         rename a string.
       */}
-      <nav aria-label={label} data-slot="lineup-card-pills">
+      <nav
+        aria-label={label}
+        data-slot="lineup-card-pills"
+        data-export-ignore="true"
+        className="flex items-center justify-center gap-3"
+      >
+        {slides.length > 1 && (
+          <CarouselArrow
+            direction="previous"
+            disabled={selectedIndex === 0}
+            onClick={() => goTo(selectedIndex - 1)}
+          />
+        )}
         <ul className="flex list-none items-center justify-center gap-2 p-0">
           {slides.map((slide, index) => {
             const active = slide.id === selected;
@@ -918,6 +967,13 @@ export function LineupCardCarousel({
             );
           })}
         </ul>
+        {slides.length > 1 && (
+          <CarouselArrow
+            direction="next"
+            disabled={selectedIndex === slides.length - 1}
+            onClick={() => goTo(selectedIndex + 1)}
+          />
+        )}
       </nav>
 
       {/*
@@ -947,5 +1003,48 @@ export function LineupCardCarousel({
 
       {children}
     </div>
+  );
+}
+
+/**
+ * Previous or next, beside the indicator bars. Drawn only for a fine pointer
+ * (a mouse or trackpad), where a swipe is not on offer; a touch screen swipes
+ * and keeps the bars alone. Out of the tab order: a keyboard already has the
+ * track's Left and Right and every bar, so two more stops would only add Tabs.
+ */
+function CarouselArrow({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: 'previous' | 'next';
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-slot="lineup-card-arrow"
+      data-direction={direction}
+      aria-label={direction === 'previous' ? 'Previous view' : 'Next view'}
+      tabIndex={-1}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        'hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white transition-colors pointer-fine:flex',
+        'hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70',
+        'disabled:cursor-default disabled:opacity-30 disabled:hover:border-white/10 disabled:hover:bg-white/[0.04]'
+      )}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none">
+        <path
+          d={direction === 'previous' ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5'}
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 }

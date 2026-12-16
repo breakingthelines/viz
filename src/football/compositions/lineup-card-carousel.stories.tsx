@@ -230,6 +230,57 @@ export const VerifyKeyboardReachable: Story = {
 };
 
 /**
+ * Left and Right on the focused track step exactly one view; Home and End go
+ * to the ends; Up and Down are left to the page.
+ */
+export const VerifyArrowKeysStepOneView: Story = {
+  args: { data: DATA },
+  play: async ({ canvasElement }) => {
+    const track = canvasElement.querySelector<HTMLElement>('[data-slot="lineup-card-track"]')!;
+    const active = () =>
+      canvasElement.querySelector<HTMLElement>('[data-slot="lineup-card-view"][data-active]')!
+        .dataset.variant;
+    track.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(active()).toBe(LINEUP_CARD_VARIANTS[1]!.id));
+    await userEvent.keyboard('{End}');
+    await waitFor(() => expect(active()).toBe(LINEUP_CARD_VARIANTS.at(-1)!.id));
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(active()).toBe(LINEUP_CARD_VARIANTS.at(-2)!.id));
+    await userEvent.keyboard('{Home}');
+    await waitFor(() => expect(active()).toBe(LINEUP_CARD_VARIANTS[0]!.id));
+    const down = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    track.dispatchEvent(down);
+    await expect(down.defaultPrevented).toBe(false);
+  },
+};
+
+/**
+ * Previous and next beside the bars, for a mouse: one view per press, and
+ * disabled at the ends.
+ */
+export const VerifyArrowsStepOneView: Story = {
+  args: { data: DATA },
+  play: async ({ canvasElement }) => {
+    const arrow = (d: 'previous' | 'next') =>
+      canvasElement.querySelector<HTMLButtonElement>(
+        `[data-slot="lineup-card-arrow"][data-direction="${d}"]`
+      )!;
+    const active = () =>
+      canvasElement.querySelector<HTMLElement>('[data-slot="lineup-card-view"][data-active]')!
+        .dataset.variant;
+    await expect(arrow('previous').disabled).toBe(true);
+    await userEvent.click(arrow('next'));
+    await waitFor(() => expect(active()).toBe(LINEUP_CARD_VARIANTS[1]!.id));
+    await expect(arrow('previous').disabled).toBe(false);
+  },
+};
+
+/**
  * Selecting a pill marks exactly one view active, and marks the right one.
  */
 export const VerifyPillSelectsItsView: Story = {
