@@ -5,6 +5,13 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.63.0]
+
+### Added
+
+- Match timeline icons (owner, 18 Dec 2026): a glyph per row in a fixed column between the minute and the crest, sized to the row's text, with no chips or tiles. Goal and penalty a filled ball, own goal an outlined ball (the strip's hollow ring), missed penalty a dimmed ball struck through, yellow and red cards in the block's card colours, second yellow a red card over a yellow one, substitution the two arrows, VAR a monitor, and a small boot before "Assist X". Shootout kicks get the ball too. The ball, arrows, monitor and boot are Phosphor's, the set the match page's header and scorer list draw, inlined so the block adds no dependency.
+- `extra.icons: "on" | "off"`. On by default in page mode (`chrome: "none"`), off otherwise, so articles and share cards are unchanged. The inline card chip beside a name is replaced by the icon when icons are on.
+
 ## [0.61.0]
 
 ### Added

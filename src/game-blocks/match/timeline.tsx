@@ -19,6 +19,7 @@ import {
   useWordStyle,
 } from '../skin/index';
 import { matchFrame } from '../parts/match-common';
+import { AssistIcon, EventIcon, eventIconKind } from '../parts/event-icons';
 import { playerPagePath } from '../player/orbit-links';
 import {
   PHASE_LABEL,
@@ -57,6 +58,9 @@ export function MatchTimelineBlock(props: GameBlockComponentProps<MatchTimelineD
     bare: extra?.chrome === 'none',
     newest: extra?.order === 'newest',
     live: liveClock(extra),
+    // A glyph per row, in its own column by the minute: on for a page, off
+    // for an article or a share card, either way by `icons: "on" | "off"`.
+    icons: extra?.icons ? extra.icons === 'on' : extra?.chrome === 'none',
   };
   const model = timelineModel(data, {
     events: extra?.events === 'all' ? 'all' : 'key',
@@ -77,13 +81,15 @@ export function MatchTimelineBlock(props: GameBlockComponentProps<MatchTimelineD
 /**
  * What a host page asks for through `config.options.extra`, all optional:
  * `chrome: "none"` (bare), `order: "newest"`, `events: "all"`, and the live
- * clock `liveMinute` ("67", "90+3") with `livePhase: "HT"` at half time.
- * Articles and share cards set none of them and look as before.
+ * clock `liveMinute` ("67", "90+3") with `livePhase: "HT"` at half time, and
+ * `icons: "on" | "off"` (a glyph per row: on by default for a page, off
+ * otherwise). Articles and share cards set none of them and look as before.
  */
 interface PageOptions {
   bare: boolean;
   newest: boolean;
   live: LiveClock | undefined;
+  icons: boolean;
 }
 
 /**
@@ -418,10 +424,14 @@ function EventList({
   page: PageOptions;
 }) {
   const { narrow } = useBlockLayout();
+  const word = useWordStyle();
+  // The icon column is as wide as the row's text is tall, so a glyph sits
+  // at the size of the name beside it and the names line up down the list.
+  const iconSize = page.icons ? Math.round(Number(word.fontSize) || 16) : 0;
   const phases = [...new Set(model.rows.map((r) => r.phase))];
   if (page.newest) phases.reverse();
   const shootout = page.newest ? [...model.shootout].reverse() : model.shootout;
-  const cols = `${narrow ? 44 : 56}px 16px 24px minmax(0, 1fr) auto`;
+  const cols = `${narrow ? 44 : 56}px ${page.icons ? `${iconSize}px ` : ''}16px 24px minmax(0, 1fr) auto`;
   const shootoutSection =
     shootout.length > 0 ? (
       <section data-timeline-shootout="">
@@ -439,6 +449,7 @@ function EventList({
               onActive={() => {}}
               interactive={interactive}
               strong={page.bare}
+              iconSize={iconSize}
             />
           ))}
         </Rows>
@@ -465,6 +476,7 @@ function EventList({
                   onActive={(on) => hl.setActive(on ? index : undefined)}
                   interactive={interactive}
                   strong={page.bare}
+                  iconSize={iconSize}
                 />
               ))}
             </Rows>
@@ -499,6 +511,7 @@ function EventRow({
   onActive,
   interactive,
   strong,
+  iconSize,
 }: {
   r: TimelineRow;
   /** A shootout kick: its number leads, "Scored" or "Missed", the shootout score. */
@@ -511,6 +524,8 @@ function EventRow({
   interactive: boolean;
   /** A page: the minute and the how-line in ink 1 and 2, not the grey ink 3. */
   strong?: boolean;
+  /** The icon column's width and the glyph's size; 0 draws no icons. */
+  iconSize: number;
 }) {
   const { narrow } = useBlockLayout();
   const skin = useBlockSkin();
@@ -540,6 +555,11 @@ function EventRow({
       <LabelCell style={strong ? { color: 'var(--btl-block-ink-1)' } : undefined}>
         {kick ? String(kick.order) : r.minute ? `${r.minute}'` : ''}
       </LabelCell>
+      {iconSize > 0 ? (
+        <span role="cell" style={{ display: 'flex', alignItems: 'center' }}>
+          <EventIcon kind={eventIconKind(r)} size={iconSize} />
+        </span>
+      ) : null}
       <CrestCell src={teamCrestSrc(team)} />
       <Headshot player={r.player} fallback={teamCrestSrc(team)} />
       <span
@@ -564,7 +584,7 @@ function EventRow({
           }}
         >
           {r.player ? shortName(r.player) : r.kind === 'var' ? 'VAR' : 'Goal'}
-          {r.kind === 'red' || r.kind === 'yellow' ? (
+          {iconSize === 0 && (r.kind === 'red' || r.kind === 'yellow') ? (
             <i
               aria-hidden
               style={{
@@ -593,7 +613,16 @@ function EventRow({
               maxWidth: '100%',
             }}
           >
-            {how}
+            {iconSize > 0 && !kick && r.kind === 'goal' && r.assist ? (
+              <span
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}
+              >
+                <AssistIcon size={Math.round(scale.small)} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{how}</span>
+              </span>
+            ) : (
+              how
+            )}
           </span>
         ) : null}
       </span>
