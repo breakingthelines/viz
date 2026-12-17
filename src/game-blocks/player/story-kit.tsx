@@ -130,7 +130,7 @@ export const EXAMPLE_ARGS: ExampleArgs = {
 export const EXAMPLE_ARG_TYPES = {
   look: { control: 'inline-radio', options: ['editorial', 'poster', 'annotated'] },
   reader: { control: 'inline-radio', options: ['pro', 'free', 'pending'] },
-  density: { control: 'inline-radio', options: ['article', 'chat', 'tile'] },
+  density: { control: 'inline-radio', options: ['article', 'tile'] },
   media: { control: 'inline-radio', options: ['none', 'headshot', 'crest', 'broken'] },
   width: { control: { type: 'range', min: 320, max: 760, step: 10 } },
 } as const;

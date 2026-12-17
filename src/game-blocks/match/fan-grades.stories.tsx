@@ -49,7 +49,6 @@ export const Pending: Story = { args: { reader: 'pending' } };
 export const CustomTitleAndSubheading: Story = {
   args: { title: 'A title the author typed', subheading: 'An optional subheading' },
 };
-export const Chat: Story = { args: { density: 'chat', width: 420 } };
 export const ListView: Story = { args: { view: 'list' }, play: commonChecks };
 export const Unavailable: Story = {
   render: unavailableStory('match-fan-grades', 'Not played yet'),

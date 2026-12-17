@@ -46,10 +46,6 @@ const scales = { view: 'scales' };
 
 export const Wheel680: Story = { play: comparisonViewChecks('wheel') };
 export const Wheel390: Story = { args: { width: 390 }, play: comparisonViewChecks('wheel') };
-export const WheelChat: Story = {
-  args: { density: 'chat', width: 360 },
-  play: comparisonViewChecks('wheel'),
-};
 export const Differ680: Story = {
   args: { view: 'differ' },
   play: async (ctx) => {
@@ -57,22 +53,14 @@ export const Differ680: Story = {
     await marksChecks(ctx);
   },
 };
-export const DifferChat: Story = { args: { view: 'differ', density: 'chat', width: 360 } };
 export const Bars680: Story = { args: { view: 'bars' }, play: comparisonViewChecks('bars') };
-export const BarsChat: Story = { args: { view: 'bars', density: 'chat', width: 360 } };
 export const Strip680: Story = { args: { view: 'strip' }, play: comparisonViewChecks('strip') };
-export const StripChat: Story = { args: { view: 'strip', density: 'chat', width: 360 } };
 export const TwoWheels680: Story = {
   args: { view: 'two_wheels' },
   play: comparisonViewChecks('two_wheels'),
 };
-export const TwoWheelsChat: Story = { args: { view: 'two_wheels', density: 'chat', width: 360 } };
 export const Duel680: Story = {
   args: { view: 'duel', media: 'headshot' },
-  play: comparisonViewChecks('duel'),
-};
-export const DuelChat: Story = {
-  args: { view: 'duel', media: 'headshot', density: 'chat', width: 360 },
   play: comparisonViewChecks('duel'),
 };
 /** No picture for either player: the duel draws the wheel, never a crest. */
@@ -108,7 +96,6 @@ export const Locked390: Story = {
 };
 export const Pending: Story = { args: { reader: 'pending' }, play: pendingChecks };
 export const Subheading: Story = { args: { subheading: 'An optional author line' } };
-export const Chat: Story = { args: { ...scales, density: 'chat', width: 420 } };
 export const RowsView: Story = { args: { view: 'rows' }, play: proChecks('2.62') };
 
 /** Two players the cards cannot rank together: season totals and per 90, no scales. */

@@ -87,7 +87,7 @@ const meta = {
   argTypes: {
     look: { control: 'inline-radio', options: ['editorial', 'poster', 'annotated'] },
     reader: { control: 'inline-radio', options: ['pro', 'free', 'pending'] },
-    density: { control: 'inline-radio', options: ['article', 'chat', 'tile'] },
+    density: { control: 'inline-radio', options: ['article', 'tile'] },
     media: { control: 'inline-radio', options: ['none', 'headshot', 'crest'] },
     width: { control: { type: 'range', min: 320, max: 760, step: 10 } },
   },
@@ -188,7 +188,6 @@ export const Compact: Story = {
   },
 };
 export const RowsOnly: Story = { args: { view: 'rows', reader: 'free' } };
-export const Chat: Story = { args: { density: 'chat', width: 420 } };
 export const Tile: Story = { args: { density: 'tile', width: 320 } };
 
 /** Server render and first client render: paid cells pending, no locked note. */

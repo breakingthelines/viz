@@ -89,10 +89,6 @@ export const PosterCrestDrawsWheel390: Story = {
   args: { look: 'poster', media: 'crest', width: 390 },
   play: wheelFallbackChecks,
 };
-export const PosterCrestDrawsWheelChat: Story = {
-  args: { look: 'poster', media: 'crest', density: 'chat', width: 420 },
-  play: wheelFallbackChecks,
-};
 /** No headshot and no crest: the wheel. */
 export const PosterNoImage: Story = {
   args: { look: 'poster', media: 'none' },
@@ -121,5 +117,4 @@ export const Locked390: Story = {
 };
 export const Pending: Story = { args: { reader: 'pending' }, play: pendingChecks };
 export const Subheading: Story = { args: { subheading: 'An optional author line' } };
-export const Chat: Story = { args: { density: 'chat', width: 420 } };
 export const KeyPassesHighlight: Story = { args: { highlight: 'key_passes' } };

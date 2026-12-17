@@ -57,8 +57,17 @@ export type GameBlockLook = 'editorial' | 'poster' | 'annotated';
 
 export const GAME_BLOCK_LOOKS: readonly GameBlockLook[] = ['editorial', 'poster', 'annotated'];
 
-/** Where a block sits: an article column, a chat answer, a picker tile. */
-export type GameBlockDensity = 'article' | 'chat' | 'tile';
+/**
+ * Where a block sits: an article column (also a Regista answer and an agent's
+ * card: one look everywhere), or a picker tile. `'chat'` is retired: it draws
+ * exactly like `'article'` and is kept one release for old callers.
+ */
+export type GameBlockDensity = 'article' | 'tile' | /** @deprecated Draws as `'article'`. */ 'chat';
+
+/** The density a frame draws: the retired `'chat'` is `'article'`. */
+export function resolveDensity(density: GameBlockDensity | undefined): 'article' | 'tile' {
+  return density === 'tile' ? 'tile' : 'article';
+}
 
 export type GameBlockSubjectKind = 'player' | 'team' | 'competition' | 'coach' | 'game';
 

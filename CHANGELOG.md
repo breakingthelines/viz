@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.59.0]
+
+### Changed
+
+- Density: `'chat'` is retired. A block draws as an article everywhere (a Regista answer, an agent's card), narrow below 560px by its width. `'chat'` stays in `GameBlockDensity` for one release as a deprecated alias that draws exactly like `'article'`; `resolveDensity` is exported. The Chat stories are removed.
+
 ## [0.58.0]
 
 ### Added

@@ -45,7 +45,6 @@ export const Pending: Story = { args: { reader: 'pending' } };
 export const CustomTitleAndSubheading: Story = {
   args: { title: 'A title the author typed', subheading: 'An optional subheading' },
 };
-export const Chat: Story = { args: { density: 'chat', width: 420 } };
 export const Unavailable: Story = {
   render: unavailableStory('team-season-totals', 'No data for this season'),
 };
