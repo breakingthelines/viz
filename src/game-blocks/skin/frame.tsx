@@ -125,6 +125,11 @@ export interface BlockFrameProps {
    * condensed figure. Other posters use the block style's sizes.
    */
   posterCard?: boolean;
+  /**
+   * A host page that already shows the subject: no title line, art or hero,
+   * the visual alone (editorial and annotated).
+   */
+  bare?: boolean;
   /** The block's visual: a wheel, a chart, a table. */
   children?: ReactNode;
 }
@@ -530,6 +535,7 @@ function TitleLine({ p, sans }: { p: BlockFrameProps; sans: boolean }) {
 function StackBody({ p, sans }: { p: BlockFrameProps; sans: boolean }) {
   const { narrow } = useBlockLayout();
   const scale = useBlockScale();
+  if (p.bare) return <div>{p.children}</div>;
   const head = (
     <>
       <TitleLine p={p} sans={sans} />

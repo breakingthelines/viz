@@ -5,6 +5,17 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.61.0]
+
+### Added
+
+- Match timeline, for a host page (owner, 17 Dec 2026), all through `config.options.extra` and all off by default, so articles and share cards are unchanged:
+  - `chrome: "none"` draws the strip and the list alone, with no title row, crests, names or big score, for a page whose header already shows them. The minute and the "Assist X" line move from the grey ink to ink 1 and ink 2 in this mode.
+  - `events: "all"` adds yellow cards (with the reason), substitutions (the player on, "For" the player off) and VAR checks to the list, in the same row grammar. The strip still shows goals and red cards only.
+  - `order: "newest"` lists the latest first, halves and the shootout included; the default is oldest first.
+  - `liveMinute` ("67", "90+3") and `livePhase` ("HT") draw a live marker on the strip with its minute, dim the line after it and grow the stoppage run past the announced time.
+- `BlockFrameProps.bare`: the visual alone, with no title line or hero (editorial and annotated).
+
 ## [0.60.0]
 
 ### Added

@@ -25,8 +25,10 @@ import {
   SHOOTOUT_LABEL,
   howLine,
   isGoalRow,
+  liveClock,
   shortName,
   timelineModel,
+  type LiveClock,
   type ShootoutKick,
   type TimelineModel,
   type TimelineRow,
@@ -49,16 +51,39 @@ import type { MatchTimelineDataJson } from './types';
  */
 export function MatchTimelineBlock(props: GameBlockComponentProps<MatchTimelineDataJson>) {
   const data = props.config.data ?? {};
-  const model = timelineModel(data);
+  const extra = props.config.options?.extra;
+  const page: PageOptions = {
+    // A page that already shows the match: no title, crests or big score.
+    bare: extra?.chrome === 'none',
+    newest: extra?.order === 'newest',
+    live: liveClock(extra),
+  };
+  const model = timelineModel(data, {
+    events: extra?.events === 'all' ? 'all' : 'key',
+    live: page.live,
+  });
   const match = data.match;
   return (
     <BlockFrame
       {...matchFrame(props, match, 'timeline')}
+      bare={page.bare}
       annotate={{ target: '[data-timeline-row] [data-num]' }}
     >
-      <TimelineBody model={model} match={match} />
+      <TimelineBody model={model} match={match} page={page} />
     </BlockFrame>
   );
+}
+
+/**
+ * What a host page asks for through `config.options.extra`, all optional:
+ * `chrome: "none"` (bare), `order: "newest"`, `events: "all"`, and the live
+ * clock `liveMinute` ("67", "90+3") with `livePhase: "HT"` at half time.
+ * Articles and share cards set none of them and look as before.
+ */
+interface PageOptions {
+  bare: boolean;
+  newest: boolean;
+  live: LiveClock | undefined;
 }
 
 /**
@@ -69,9 +94,11 @@ export function MatchTimelineBlock(props: GameBlockComponentProps<MatchTimelineD
 function TimelineBody({
   model,
   match,
+  page,
 }: {
   model: TimelineModel;
   match: GameBlockMatchJson | undefined;
+  page: PageOptions;
 }) {
   const { look, capturing } = useBlockLayout();
   const scale = useBlockScale();
@@ -80,16 +107,16 @@ function TimelineBody({
   const hl = live ? { active, setActive } : { active: undefined, setActive: () => {} };
   return (
     <>
-      {look === 'poster' ? null : <SmallScore match={match} />}
+      {look === 'poster' || page.bare ? null : <SmallScore match={match} />}
       {model.rows.length > 0 || model.shootout.length > 0 ? (
         <>
           {model.rows.length > 0 ? (
-            <div style={{ marginTop: look === 'poster' ? 0 : scale.sectionGap }}>
-              <MiniStrip model={model} match={match} hl={hl} interactive={live} />
+            <div style={{ marginTop: look === 'poster' || page.bare ? 0 : scale.sectionGap }}>
+              <MiniStrip model={model} match={match} hl={hl} interactive={live} clock={page.live} />
             </div>
           ) : null}
           <div style={{ marginTop: scale.sectionGap }}>
-            <EventList model={model} match={match} hl={hl} interactive={live} />
+            <EventList model={model} match={match} hl={hl} interactive={live} page={page} />
           </div>
         </>
       ) : null}
@@ -166,11 +193,13 @@ function MiniStrip({
   match,
   hl,
   interactive,
+  clock,
 }: {
   model: TimelineModel;
   match: GameBlockMatchJson | undefined;
   hl: Highlight;
   interactive: boolean;
+  clock?: LiveClock;
 }) {
   const { narrow } = useBlockLayout();
   const skin = useBlockSkin();
@@ -200,20 +229,39 @@ function MiniStrip({
       last[r.side] = px;
       return { r, index, px, y: r.side === 'home' ? LY - 10 : LY + 10 };
     });
+  // The live marker: where the match is now. Beyond it the line is dimmed.
+  const nowX = clock ? stripX(clock, reach, width, x0, gap) : undefined;
+  const nowText = clock
+    ? clock.paused
+      ? 'HT'
+      : `${clock.base}${clock.added ? `+${clock.added}` : ''}'`
+    : '';
   const mediaBase = useMediaBase();
   const crestOf = (side: 'home' | 'away') =>
     resolveMediaSrc(teamCrestSrc(match?.[side]?.team), mediaBase);
-  const line = (a: number, b: number, dotted?: boolean) => (
-    <line
-      x1={a}
-      x2={b}
-      y1={LY}
-      y2={LY}
-      stroke={dotted ? 'var(--btl-block-ink-4)' : 'var(--btl-block-line-strong)'}
-      strokeWidth={1}
-      strokeDasharray={dotted ? '1 3' : undefined}
-    />
-  );
+  const line = (a: number, b: number, dotted?: boolean) => {
+    // Split at the live marker: the part after it is dimmed.
+    const cuts =
+      nowX !== undefined && nowX > a && nowX < b
+        ? [
+            [a, nowX, false],
+            [nowX, b, true],
+          ]
+        : [[a, b, nowX !== undefined && nowX <= a]];
+    return cuts.map(([x1, x2, dim]) => (
+      <line
+        key={`${x1}-${x2}`}
+        x1={x1 as number}
+        x2={x2 as number}
+        y1={LY}
+        y2={LY}
+        stroke={dotted ? 'var(--btl-block-ink-4)' : 'var(--btl-block-line-strong)'}
+        strokeWidth={1}
+        strokeDasharray={dotted ? '1 3' : undefined}
+        opacity={dim ? 0.35 : 1}
+      />
+    ));
+  };
   return (
     <div
       ref={ref}
@@ -259,19 +307,44 @@ function MiniStrip({
         {[
           [e1, "45'"],
           [e2, "90'"],
-        ].map(([x, t]) => (
-          <text
-            key={t as string}
-            x={x as number}
-            y={H - 4}
-            textAnchor="middle"
-            fontFamily={skin.fontSans}
-            fontSize={11}
-            fill="var(--btl-block-ink-3)"
-          >
-            {t}
-          </text>
-        ))}
+        ]
+          .filter(([x]) => nowX === undefined || Math.abs((x as number) - nowX) > 20)
+          .map(([x, t]) => (
+            <text
+              key={t as string}
+              x={x as number}
+              y={H - 4}
+              textAnchor="middle"
+              fontFamily={skin.fontSans}
+              fontSize={11}
+              fill="var(--btl-block-ink-3)"
+            >
+              {t}
+            </text>
+          ))}
+        {nowX !== undefined ? (
+          <g data-live-marker="" data-live-x={Math.round(nowX)}>
+            <line
+              x1={nowX}
+              x2={nowX}
+              y1={LY - 16}
+              y2={LY + 16}
+              stroke="var(--btl-block-ink-1)"
+              strokeWidth={1.5}
+            />
+            <text
+              x={nowX}
+              y={H - 4}
+              textAnchor="middle"
+              fontFamily={skin.fontSans}
+              fontSize={11}
+              fontWeight={700}
+              fill="var(--btl-block-ink-1)"
+            >
+              {nowText}
+            </text>
+          </g>
+        ) : null}
         {marks.map(({ r, index, px, y }) => {
           const on = hl.active === index;
           const shape =
@@ -336,19 +409,47 @@ function EventList({
   match,
   hl,
   interactive,
+  page,
 }: {
   model: TimelineModel;
   match: GameBlockMatchJson | undefined;
   hl: Highlight;
   interactive: boolean;
+  page: PageOptions;
 }) {
   const { narrow } = useBlockLayout();
   const phases = [...new Set(model.rows.map((r) => r.phase))];
+  if (page.newest) phases.reverse();
+  const shootout = page.newest ? [...model.shootout].reverse() : model.shootout;
   const cols = `${narrow ? 44 : 56}px 16px 24px minmax(0, 1fr) auto`;
+  const shootoutSection =
+    shootout.length > 0 ? (
+      <section data-timeline-shootout="">
+        <SectionHeading>{SHOOTOUT_LABEL}</SectionHeading>
+        <Rows label={SHOOTOUT_LABEL}>
+          {shootout.map((k, i) => (
+            <EventRow
+              key={`kick-${k.order}`}
+              r={kickRow(k)}
+              kick={k}
+              match={match}
+              cols={cols}
+              last={i === shootout.length - 1}
+              active={false}
+              onActive={() => {}}
+              interactive={interactive}
+              strong={page.bare}
+            />
+          ))}
+        </Rows>
+      </section>
+    ) : null;
   return (
     <div style={{ display: 'grid', rowGap: 24 }}>
+      {page.newest ? shootoutSection : null}
       {phases.map((p) => {
         const rows = model.rows.map((r, index) => ({ r, index })).filter(({ r }) => r.phase === p);
+        if (page.newest) rows.reverse();
         return (
           <section key={p}>
             <SectionHeading>{PHASE_LABEL[p]}</SectionHeading>
@@ -363,32 +464,14 @@ function EventList({
                   active={hl.active === index}
                   onActive={(on) => hl.setActive(on ? index : undefined)}
                   interactive={interactive}
+                  strong={page.bare}
                 />
               ))}
             </Rows>
           </section>
         );
       })}
-      {model.shootout.length > 0 ? (
-        <section data-timeline-shootout="">
-          <SectionHeading>{SHOOTOUT_LABEL}</SectionHeading>
-          <Rows label={SHOOTOUT_LABEL}>
-            {model.shootout.map((k, i) => (
-              <EventRow
-                key={`kick-${k.order}`}
-                r={kickRow(k)}
-                kick={k}
-                match={match}
-                cols={cols}
-                last={i === model.shootout.length - 1}
-                active={false}
-                onActive={() => {}}
-                interactive={interactive}
-              />
-            ))}
-          </Rows>
-        </section>
-      ) : null}
+      {page.newest ? null : shootoutSection}
     </div>
   );
 }
@@ -415,6 +498,7 @@ function EventRow({
   active,
   onActive,
   interactive,
+  strong,
 }: {
   r: TimelineRow;
   /** A shootout kick: its number leads, "Scored" or "Missed", the shootout score. */
@@ -425,6 +509,8 @@ function EventRow({
   active: boolean;
   onActive: (on: boolean) => void;
   interactive: boolean;
+  /** A page: the minute and the how-line in ink 1 and 2, not the grey ink 3. */
+  strong?: boolean;
 }) {
   const { narrow } = useBlockLayout();
   const skin = useBlockSkin();
@@ -451,7 +537,9 @@ function EventRow({
       data-timeline-kick={kick ? (kick.scored ? 'scored' : 'missed') : undefined}
       data-timeline-active={active ? '' : undefined}
     >
-      <LabelCell>{kick ? String(kick.order) : `${r.minute}'`}</LabelCell>
+      <LabelCell style={strong ? { color: 'var(--btl-block-ink-1)' } : undefined}>
+        {kick ? String(kick.order) : r.minute ? `${r.minute}'` : ''}
+      </LabelCell>
       <CrestCell src={teamCrestSrc(team)} />
       <Headshot player={r.player} fallback={teamCrestSrc(team)} />
       <span
@@ -475,8 +563,8 @@ function EventRow({
             maxWidth: '100%',
           }}
         >
-          {r.player ? shortName(r.player) : 'Goal'}
-          {r.kind === 'red' ? (
+          {r.player ? shortName(r.player) : r.kind === 'var' ? 'VAR' : 'Goal'}
+          {r.kind === 'red' || r.kind === 'yellow' ? (
             <i
               aria-hidden
               style={{
@@ -485,7 +573,10 @@ function EventRow({
                 height: 10,
                 borderRadius: 1,
                 marginLeft: 8,
-                background: 'var(--btl-block-card-red)',
+                background:
+                  r.kind === 'yellow'
+                    ? 'var(--btl-block-card-yellow)'
+                    : 'var(--btl-block-card-red)',
               }}
             />
           ) : null}
@@ -495,7 +586,7 @@ function EventRow({
             style={{
               fontFamily: skin.fontSans,
               fontSize: scale.small,
-              color: 'var(--btl-block-ink-3)',
+              color: strong ? 'var(--btl-block-ink-2)' : 'var(--btl-block-ink-3)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',

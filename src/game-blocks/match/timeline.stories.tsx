@@ -46,6 +46,24 @@ export const Pending: Story = { args: { reader: 'pending' } };
 export const CustomTitleAndSubheading: Story = {
   args: { title: 'A title the author typed', subheading: 'An optional subheading' },
 };
+const PAGE = { chrome: 'none', events: 'all' };
+
+/** The match page: no title row, every event, oldest first. */
+export const PageFinished680: Story = { args: { extra: PAGE }, play: commonChecks };
+export const PageFinished390: Story = { args: { extra: PAGE, width: 390 }, play: commonChecks };
+/** Live at 67': newest first, the marker on the strip, the rest dimmed. */
+export const PageLive680: Story = {
+  args: { extra: { ...PAGE, order: 'newest', liveMinute: '67' } },
+};
+export const PageLive390: Story = {
+  args: { extra: { ...PAGE, order: 'newest', liveMinute: '67' }, width: 390 },
+};
+export const PageHalfTime: Story = {
+  args: { extra: { ...PAGE, order: 'newest', liveMinute: '45', livePhase: 'HT' } },
+};
+export const PageStoppage: Story = {
+  args: { extra: { ...PAGE, order: 'newest', liveMinute: '90+3' } },
+};
 export const Unavailable: Story = {
   render: unavailableStory('match-timeline', 'Not played yet'),
 };

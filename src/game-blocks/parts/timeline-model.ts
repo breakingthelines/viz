@@ -28,7 +28,7 @@ import type { GameBlockRefJson } from './team-league-match-common';
  * make the shootout score.
  */
 
-export type TimelineKind = 'goal' | 'pen' | 'og' | 'red' | 'penmiss';
+export type TimelineKind = 'goal' | 'pen' | 'og' | 'red' | 'penmiss' | 'yellow' | 'sub' | 'var';
 export type TimelineSide = 'home' | 'away';
 
 export interface TimelineRow {
@@ -46,6 +46,36 @@ export interface TimelineRow {
   second?: boolean;
   /** Goals only: the score after it, home first. */
   score?: [number, number];
+  /** A yellow card's reason, a VAR check's outcome. */
+  detail?: string;
+  /** A substitution: the player who went off (`player` came on). */
+  off?: GameBlockRefJson;
+}
+
+/** The match clock a live page passes (`extra.liveMinute`, `extra.livePhase`). */
+export interface LiveClock {
+  base: number;
+  added: number;
+  phase: 1 | 2 | 3 | 4;
+  /** Half time: the marker sits at 45' and reads "HT". */
+  paused: boolean;
+}
+
+export interface TimelineOptions {
+  /** "all" adds yellow cards, substitutions and VAR checks to the rows. */
+  events?: 'key' | 'all';
+  live?: LiveClock;
+}
+
+/** Reads `extra.liveMinute` ("67", "90+3") and `extra.livePhase` ("HT") into a clock. */
+export function liveClock(extra: Record<string, string> | undefined): LiveClock | undefined {
+  const raw = extra?.liveMinute;
+  const ph = (extra?.livePhase ?? '').toUpperCase();
+  if (ph === 'HT') return { base: 45, added: 0, phase: 1, paused: true };
+  if (!raw) return undefined;
+  const { base, added } = parseMinute(raw);
+  if (!base && !added) return undefined;
+  return { base, added, phase: phaseOf(base), paused: false };
 }
 
 export interface ShootoutKick {
@@ -90,7 +120,10 @@ export function shortName(ref: GameBlockRefJson | undefined): string {
   return playerShort(ref);
 }
 
-export function timelineModel(data: MatchTimelineDataJson): TimelineModel {
+export function timelineModel(
+  data: MatchTimelineDataJson,
+  opts: TimelineOptions = {}
+): TimelineModel {
   const match = data.match;
   const clubs = new Set(
     [match?.home?.team?.name, match?.away?.team?.name]
@@ -109,6 +142,13 @@ export function timelineModel(data: MatchTimelineDataJson): TimelineModel {
     if (base === 45) reach[0] = Math.max(reach[0], added);
     if (base === 90) reach[1] = Math.max(reach[1], added);
     if (base > 90) extraTime = true;
+  }
+  // A running clock past the announced stoppage extends the dotted run.
+  const live = opts.live;
+  if (live) {
+    if (live.base === 45) reach[0] = Math.max(reach[0], live.added);
+    if (live.base === 90) reach[1] = Math.max(reach[1], live.added);
+    if (live.base > 90) extraTime = true;
   }
   const seen = new Set<string>();
   const rows: TimelineRow[] = [];
@@ -135,6 +175,32 @@ export function timelineModel(data: MatchTimelineDataJson): TimelineModel {
       const i = rows.findIndex((r) => r.kind === 'red' && samePlayer(r.player, e.player));
       if (i >= 0) continue;
       rows.push({ ...at, kind: 'red', player: e.player, second });
+    } else if (opts.events === 'all') {
+      if (kind === 'KIND_YELLOW_CARD') {
+        if (isClub(e.player)) continue;
+        // A yellow folded into a red for the same player in the same minute.
+        const folded = (data.events ?? []).some(
+          (r) =>
+            r.kind === 'KIND_RED_CARD' && r.minute === e.minute && samePlayer(r.player, e.player)
+        );
+        if (!folded)
+          rows.push({ ...at, kind: 'yellow', player: e.player, detail: e.detail || undefined });
+      } else if (kind === 'KIND_SUBSTITUTION') {
+        if (isClub(e.player)) continue;
+        rows.push({
+          ...at,
+          kind: 'sub',
+          player: e.player,
+          off: e.relatedPlayer?.name && !isClub(e.relatedPlayer) ? e.relatedPlayer : undefined,
+        });
+      } else if (kind === 'KIND_VAR') {
+        rows.push({
+          ...at,
+          kind: 'var',
+          player: e.player && !isClub(e.player) ? e.player : undefined,
+          detail: e.detail || undefined,
+        });
+      }
     }
   }
   const finalScore = [match?.home?.score ?? 0, match?.away?.score ?? 0];
@@ -244,6 +310,12 @@ export function howLine(r: TimelineRow): string {
       return r.second ? 'Second yellow' : 'Red card';
     case 'penmiss':
       return 'Penalty missed';
+    case 'yellow':
+      return r.detail || 'Yellow card';
+    case 'sub':
+      return r.off ? `For ${shortName(r.off)}` : 'Substitution';
+    case 'var':
+      return r.detail || 'Check';
   }
 }
 
