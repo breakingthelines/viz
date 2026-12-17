@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameBlockComponentProps } from '../block-props';
 import {
   BlockFrame,
@@ -141,6 +141,16 @@ export function markLabel(r: TimelineRow): string {
   const tail = r.score ? `, ${r.score[0]}-${r.score[1]}` : `, ${howLine(r)}`;
   return `${who} ${r.minute}'${tail}`;
 }
+
+/** Text for a screen reader only: "Assist " beside the pass arrow. */
+const VISUALLY_HIDDEN: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+};
 
 function SmallScore({ match }: { match: GameBlockMatchJson | undefined }) {
   const skin = useBlockSkin();
@@ -618,7 +628,10 @@ function EventRow({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}
               >
                 <AssistIcon size={Math.round(scale.small)} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{how}</span>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <span style={VISUALLY_HIDDEN}>Assist </span>
+                  {how.replace(/^Assist /, '')}
+                </span>
               </span>
             ) : (
               how

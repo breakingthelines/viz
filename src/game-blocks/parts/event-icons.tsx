@@ -3,7 +3,7 @@ import type { TimelineRow } from './timeline-model';
 
 /**
  * The glyphs on a match page's timeline list, one per kind of row. The ball,
- * monitor, arrows and boot are Phosphor's (MIT), the set the match page's
+ * monitor, arrows and pass arrow are Phosphor's (MIT), the set the match page's
  * header and scorer list draw, inlined here so the block adds no dependency
  * and a saved image needs no icon font. Cards are drawn as rectangles in the
  * block's card colours, as the match page's timeline draws them.
@@ -11,7 +11,7 @@ import type { TimelineRow } from './timeline-model';
  * - goal and penalty: the filled ball;
  * - own goal: the ball outlined (the strip's hollow ring);
  * - missed penalty: the ball dimmed with a slash through it;
- * - assist: the boot, small, before "Assist X";
+ * - assist: a bent pass arrow, small, in place of the word "Assist";
  * - yellow, red: a card; second yellow: a red card over a yellow one;
  * - substitution: the two arrows; VAR: the monitor.
  */
@@ -21,8 +21,10 @@ const MONITOR =
   'M168,224a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224ZM232,64V176a24,24,0,0,1-24,24H48a24,24,0,0,1-24-24V64A24,24,0,0,1,48,40H208A24,24,0,0,1,232,64Zm-68,56a8,8,0,0,0-3.41-6.55l-40-28A8,8,0,0,0,108,92v56a8,8,0,0,0,12.59,6.55l40-28A8,8,0,0,0,164,120Z';
 const ARROWS =
   'M216.49,184.49l-32,32a12,12,0,0,1-17-17L179,188H48a12,12,0,0,1,0-24H179l-11.52-11.51a12,12,0,0,1,17-17l32,32A12,12,0,0,1,216.49,184.49Zm-145-64a12,12,0,0,0,17-17L77,92H208a12,12,0,0,0,0-24H77L88.49,56.49a12,12,0,0,0-17-17l-32,32a12,12,0,0,0,0,17Z';
-const BOOT =
-  'M228.65,129.11l-60.73-20.24a24,24,0,0,1-14.32-13L130.39,41.6s0-.07,0-.1A16,16,0,0,0,110.25,33L34.53,60.49A16.05,16.05,0,0,0,24,75.53V192a16,16,0,0,0,16,16H240a16,16,0,0,0,16-16V167.06A40,40,0,0,0,228.65,129.11ZM115.72,48l7.11,16.63-21.56,7.85A8,8,0,0,0,104,88a7.91,7.91,0,0,0,2.73-.49l22.4-8.14,4.74,11.07-16.6,6A8,8,0,0,0,120,112a7.91,7.91,0,0,0,2.73-.49l17.6-6.4a40.24,40.24,0,0,0,7.68,10l-14.74,5.36A8,8,0,0,0,136,136a8.14,8.14,0,0,0,2.73-.48l28-10.18,56.87,18.95A24,24,0,0,1,238.93,160H40V75.53ZM40,192h0V176H240v16Z';
+
+/** The pass arrow (Phosphor ArrowBendDownRight, fill): the ball leaves one player and lands at the next. */
+const PASS_ARROW =
+  'M229.66,157.66l-48,48A8,8,0,0,1,168,200V160H128A104.11,104.11,0,0,1,24,56a8,8,0,0,1,16,0,88.1,88.1,0,0,0,88,88h40V104a8,8,0,0,1,13.66-5.66l48,48A8,8,0,0,1,229.66,157.66Z';
 
 /** What a row's icon is, for the tests and the aria text: one name per glyph. */
 export type EventIconKind =
@@ -135,7 +137,7 @@ export function EventIcon({ kind, size }: { kind: EventIconKind; size: number })
   }
 }
 
-/** The boot before an "Assist X" line, in the grey of that line. */
+/** The pass arrow before the assister's name, in the grey of that line. Say "Assist" to a screen reader beside it. */
 export function AssistIcon({ size }: { size: number }) {
   return (
     <svg
@@ -147,7 +149,7 @@ export function AssistIcon({ size }: { size: number }) {
       focusable="false"
       style={{ display: 'block', flexShrink: 0 }}
     >
-      <path d={BOOT} fill="currentColor" />
+      <path d={PASS_ARROW} fill="currentColor" />
     </svg>
   );
 }

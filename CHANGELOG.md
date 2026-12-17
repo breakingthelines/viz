@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.64.0]
+
+### Changed
+
+- Match timeline, page mode (owner, 18 Dec 2026): the assist line is now a small bent pass arrow (Phosphor ArrowBendDownRight, inlined) and the player's name, with no visible word "Assist". "Assist " stays in the text for screen readers, visually hidden, so they still hear "Assist X". With icons off the line still reads "Assist X". The boot is gone. The two other candidates (a circled up-right arrow and a runner) are in the `AssistIconCandidates` story.
+
 ## [0.63.0]
 
 ### Added
