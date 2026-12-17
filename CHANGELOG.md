@@ -5,7 +5,7 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.60.0]
+## [0.61.0]
 
 ### Added
 
@@ -15,6 +15,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   - `order: "newest"` lists the latest first, halves and the shootout included; the default is oldest first.
   - `liveMinute` ("67", "90+3") and `livePhase` ("HT") draw a live marker on the strip with its minute, dim the line after it and grow the stoppage run past the announced time.
 - `BlockFrameProps.bare`: the visual alone, with no title line or hero (editorial and annotated).
+
+## [0.60.0]
+
+### Added
+
+- Article card and profile card blocks (`article-card`, `profile-card`, protos 0.278.0), for the host that holds the record to build. Article: cover, title, creator (avatar, name, @handle), the site name and date. Profile: avatar, name, @handle and the public counts the profile shows. New subject kinds `content` and `profile`, and a `card` submenu (not for the editor picker).
 
 ## [0.59.0]
 

@@ -50,7 +50,9 @@ export type GameBlockTypeId =
   | 'match-fan-grades'
   | 'match-player-of-the-match'
   | 'match-predictions'
-  | 'match-missing-players';
+  | 'match-missing-players'
+  | 'article-card'
+  | 'profile-card';
 
 /** How a block is drawn. An author option, stored in the config. */
 export type GameBlockLook = 'editorial' | 'poster' | 'annotated';
@@ -69,7 +71,14 @@ export function resolveDensity(density: GameBlockDensity | undefined): 'article'
   return density === 'tile' ? 'tile' : 'article';
 }
 
-export type GameBlockSubjectKind = 'player' | 'team' | 'competition' | 'coach' | 'game';
+export type GameBlockSubjectKind =
+  | 'player'
+  | 'team'
+  | 'competition'
+  | 'coach'
+  | 'game'
+  | 'content'
+  | 'profile';
 
 /** The current `GameBlockConfig.version`. */
 export const GAME_BLOCK_CONFIG_VERSION = 1;
