@@ -166,10 +166,11 @@ describe('Season totals', () => {
     expect(league).not.toContain('Arsenal, Premier League 2025/26');
   });
 
-  it('puts a small picture beside the title in editorial, the BTL mark with none', () => {
+  it('puts a small picture beside the title in editorial, never the BTL mark', () => {
     const c = config('player-season-totals', { look: 'editorial' });
     const html = renderToStaticMarkup(h(GameBlockView, { config: c }));
     expect(html).toContain('data-title-face');
+    expect(html).not.toContain('data-title-face="mark"');
   });
 
   it('defaults to the poster', () => {

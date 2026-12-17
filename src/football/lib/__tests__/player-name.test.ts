@@ -55,6 +55,32 @@ describe('playerShortName', () => {
   });
 });
 
+/** Film 1: players known by a first name, a mononym or a compound name. */
+describe('known-as names', () => {
+  it.each([
+    ['Vinícius José Paixão de Oliveira Júnior', 'Vinícius Júnior', 'Vinícius Júnior'],
+    ['Vinícius Júnior', undefined, 'Vinícius Júnior'],
+    ['Rodrygo', undefined, 'Rodrygo'],
+    ['Rodrygo Silva de Goes', 'Rodrygo', 'Rodrygo'],
+    ['Bruno Miguel Borges Fernandes', 'Bruno Fernandes', 'Bruno Fernandes'],
+    ['Gabriel Martinelli', undefined, 'Martinelli'],
+    ['Khvicha Kvaratskhelia', undefined, 'Kvaratskhelia'],
+    ['Martin Ødegaard', undefined, 'Ødegaard'],
+    ['Antônio Silva Filho', undefined, 'Silva Filho'],
+    ['Gabriel Teodoro Martinelli Silva', undefined, 'Silva'],
+  ] as const)('%s (%s) is %s', (name, short, expected) => {
+    expect(playerShortName(name, short)).toBe(expected);
+  });
+
+  it('never leaves a suffix or a particle alone', () => {
+    for (const name of ['Vinícius Júnior', 'Pedro Neto', 'Dida Filho', 'Rui Sobrinho']) {
+      expect(playerShortName(name)).not.toMatch(
+        /^(Júnior|Junior|Jr\.?|Neto|Filho|Sobrinho|de|da|van|von|dos)$/i
+      );
+    }
+  });
+});
+
 describe('surname and monogram', () => {
   it('takes the short name with no provider form', () => {
     expect(surname('Ángel Di María')).toBe('Di María');
