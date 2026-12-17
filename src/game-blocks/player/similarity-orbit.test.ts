@@ -109,7 +109,7 @@ describe('similarity orbit block', () => {
     expect(html).toMatch(/aria-pressed="false"[^>]*>Haaland</);
   });
 
-  it('is interactive in an article and in chat, still in a picker tile', () => {
+  it('is interactive in an article (and in the retired chat density), still in a picker tile', () => {
     expect(render(SINGLE, 'article')).toContain('role="group"');
     expect(render(PAIR, 'chat')).toContain('role="group"');
     expect(render(PAIR, 'tile')).not.toContain('role="group"');

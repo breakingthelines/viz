@@ -62,5 +62,4 @@ export const Locked390: Story = {
 };
 export const Pending: Story = { args: { reader: 'pending' }, play: pendingChecks };
 export const Subheading: Story = { args: { subheading: 'An optional author line' } };
-export const Chat: Story = { args: { density: 'chat', width: 420 } };
 export const RowsView: Story = { args: { view: 'rows' } };

@@ -12,7 +12,7 @@ import {
 import { useImageSave } from '#/components/use-image-save';
 import { BtlMark } from '#/football/lib/btl-logo';
 import { BtlWordmark, ProviderMark } from '#/football/lib/panel-footer';
-import type { GameBlockDensity, GameBlockLook } from '../types';
+import { resolveDensity, type GameBlockDensity, type GameBlockLook } from '../types';
 import { useBlockLocked, usePlansHref } from '../values';
 import { Crayon, GrainDefs, ring, seedOf } from './crayon';
 import { playerHalftoneUrl, playerHeadshotUrl, resolveMediaSrc, useMediaBase } from './assets';
@@ -173,7 +173,8 @@ function cssId(raw: string): string {
  * licensed provider's mark bottom right when one is required) and the Save image action, which
  * appears on hover or focus and is never part of the saved image.
  */
-export function BlockFrame(props: BlockFrameProps) {
+export function BlockFrame(rawProps: BlockFrameProps) {
+  const props = { ...rawProps, density: resolveDensity(rawProps.density) };
   const { look: asked = 'editorial', density, exportName } = props;
   const skin = useBlockSkin();
   const [ref, width] = useContainerWidth<HTMLDivElement>();

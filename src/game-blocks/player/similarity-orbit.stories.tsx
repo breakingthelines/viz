@@ -77,7 +77,7 @@ const meta = {
   args: { pair: false, look: 'editorial', width: 680, density: 'article' },
   argTypes: {
     look: { control: 'inline-radio', options: ['editorial', 'poster', 'annotated'] },
-    density: { control: 'inline-radio', options: ['article', 'chat', 'tile'] },
+    density: { control: 'inline-radio', options: ['article', 'tile'] },
     width: { control: { type: 'range', min: 320, max: 760, step: 10 } },
   },
 } satisfies Meta<typeof OrbitExample>;
@@ -106,7 +106,6 @@ const pairChecks: Play = async (ctx) => {
 
 export const Single680: Story = { play: frameChecks };
 export const Single390: Story = { args: { width: 390 }, play: frameChecks };
-export const SingleChat: Story = { args: { density: 'chat', width: 420 }, play: frameChecks };
 export const SingleTile: Story = {
   args: { density: 'tile', width: 320 },
   play: async ({ canvasElement }) => {
@@ -119,10 +118,6 @@ export const SingleAnnotated680: Story = { args: { look: 'annotated' }, play: fr
 
 export const Pair680: Story = { args: { pair: true }, play: pairChecks };
 export const Pair390: Story = { args: { pair: true, width: 390 }, play: pairChecks };
-export const PairChat: Story = {
-  args: { pair: true, density: 'chat', width: 420 },
-  play: pairChecks,
-};
 export const PairAcrossPools680: Story = {
   args: { pair: true, acrossPools: true },
   play: async ({ canvasElement }) => {
@@ -297,7 +292,7 @@ function OrbitMountedLater(args: OrbitArgs) {
  * every time: at that point the faces are finished and no animation exists.
  */
 export const VerifyNoFinishedFrameOnMount: Story = {
-  args: { density: 'chat', width: 420 },
+  args: { density: 'article', width: 420 },
   render: (args) => <OrbitMountedLater {...args} />,
   play: async ({ canvasElement }) => {
     let seen: { faces: number; hidden: number; animated: number } | null = null;
