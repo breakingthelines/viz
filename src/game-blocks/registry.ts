@@ -1,4 +1,5 @@
 import { LEAGUE_BLOCKS } from './league/index';
+import { CARD_BLOCKS } from './cards/index';
 import { MATCH_BLOCKS } from './match/index';
 import { PLAYER_BLOCKS } from './player/index';
 import { TEAM_BLOCKS } from './team/index';
@@ -14,7 +15,7 @@ import type { GameBlockLook, GameBlockSubjectKind, GameBlockTypeId } from './typ
  * with "Update to see this block" (see `GameBlockView`).
  */
 
-export type GameBlockSubmenu = 'player' | 'team' | 'league' | 'match';
+export type GameBlockSubmenu = 'player' | 'team' | 'league' | 'match' | 'card';
 
 /** The editor node a type is stored in. Existing node types keep their ids. */
 export type GameBlockNodeType = 'game-block' | 'stats-card' | 'career-table' | 'match-stats';
@@ -40,6 +41,7 @@ export const SUBMENU_LABELS: Record<GameBlockSubmenu, string> = {
   team: 'Team',
   league: 'League',
   match: 'Match',
+  card: 'Card',
 };
 
 const ENTRIES: Omit<GameBlockRegistryEntry, 'component'>[] = [
@@ -404,6 +406,28 @@ const ENTRIES: Omit<GameBlockRegistryEntry, 'component'>[] = [
     node: 'game-block',
     keywords: ['missing', 'injuries', 'suspended', 'absent'],
   },
+  // BTL cards: built by the host that holds the record (Regista, MCP, platform
+  // pages), never picked in the editor.
+  {
+    id: 'article-card',
+    protoType: 'GAME_BLOCK_TYPE_ARTICLE_CARD',
+    dataKey: 'articleCard',
+    label: 'Article',
+    submenu: 'card',
+    subjectKinds: ['content'],
+    node: 'game-block',
+    keywords: ['article', 'piece', 'video', 'podcast'],
+  },
+  {
+    id: 'profile-card',
+    protoType: 'GAME_BLOCK_TYPE_PROFILE_CARD',
+    dataKey: 'profileCard',
+    label: 'Profile',
+    submenu: 'card',
+    subjectKinds: ['profile'],
+    node: 'game-block',
+    keywords: ['profile', 'creator', 'author'],
+  },
 ];
 
 const COMPONENTS: Partial<Record<GameBlockTypeId, GameBlockRegistryEntry['component']>> = {
@@ -411,6 +435,7 @@ const COMPONENTS: Partial<Record<GameBlockTypeId, GameBlockRegistryEntry['compon
   ...TEAM_BLOCKS,
   ...LEAGUE_BLOCKS,
   ...MATCH_BLOCKS,
+  ...CARD_BLOCKS,
 };
 
 export const GAME_BLOCK_REGISTRY: readonly GameBlockRegistryEntry[] = ENTRIES.map((e) => ({

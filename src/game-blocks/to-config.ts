@@ -30,6 +30,7 @@ const SUBJECT_KINDS: Record<string, GameBlockSubjectKind> = {
   SUBJECT_TYPE_COMPETITION: 'competition',
   SUBJECT_TYPE_COACH: 'coach',
   SUBJECT_TYPE_GAME: 'game',
+  SUBJECT_TYPE_CONTENT: 'content',
 };
 
 const LOOKS: Record<string, GameBlockLook> = {
@@ -44,11 +45,14 @@ const STATES: Record<string, GatedCellValue['state']> = {
   METRIC_STATE_NO_DATA: 'no-data',
 };
 
-function subjectOf(card: GameBlockSubjectCardJson | undefined): GameBlockSubject | undefined {
+function subjectOf(
+  card: GameBlockSubjectCardJson | undefined,
+  kind?: GameBlockSubjectKind
+): GameBlockSubject | undefined {
   if (!card?.id && !card?.name) return undefined;
   const out: GameBlockSubject = {
     id: card.id ?? '',
-    kind: SUBJECT_KINDS[card.type ?? ''] ?? 'player',
+    kind: kind ?? SUBJECT_KINDS[card.type ?? ''] ?? 'player',
     name: card.name ?? '',
   };
   if (card.subtitle) out.subtitle = card.subtitle;
@@ -84,7 +88,8 @@ export function toGameBlockConfig(
   if (!entry) {
     return { ok: false, reason: 'UNKNOWN_TYPE', text: 'Update to see this block' };
   }
-  const subject = subjectOf(json.subject);
+  // A profile has no subject type of its own: the card type says it.
+  const subject = subjectOf(json.subject, entry.id === 'profile-card' ? 'profile' : undefined);
   if (!subject) return { ok: false, reason: 'NO_SUBJECT', text: '', blockType: entry.id };
 
   const spec = json.spec ?? {};

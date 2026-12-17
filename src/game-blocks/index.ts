@@ -32,6 +32,7 @@ export * from './player/index';
 export * from './team/index';
 export * from './league/index';
 export * from './match/index';
+export * from './cards/index';
 
 // Team, league and match parts, for hosts that draw these figures outside a
 // block (the player parts are exported from './player/index').
