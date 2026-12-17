@@ -100,7 +100,9 @@ describe('registry', () => {
     const enumValues = GameBlockSchema.file.enums
       .find((e) => e.name === 'GameBlockType')!
       .values.map((v) => v.name)
-      .filter((n) => n !== 'GAME_BLOCK_TYPE_UNSPECIFIED');
+      .filter((n) => n !== 'GAME_BLOCK_TYPE_UNSPECIFIED')
+      // Protos 0.278.0's BTL cards; their components land in the next release.
+      .filter((n) => n !== 'GAME_BLOCK_TYPE_ARTICLE_CARD' && n !== 'GAME_BLOCK_TYPE_PROFILE_CARD');
     expect(GAME_BLOCK_REGISTRY.map((e) => e.protoType).sort()).toEqual([...enumValues].sort());
     const oneof = GameBlockSchema.oneofs.find((o) => o.name === 'data')!;
     const keys = oneof.fields.map((f) => f.jsonName);

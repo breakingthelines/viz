@@ -439,7 +439,7 @@ interface FieldProps {
   stemWeight?: number;
   /** The hover card's lines for a member; his place alone without it. */
   cardLines?: (id: string) => string[];
-  /** Names beside faces, on a still orbit only: this orbit's lines per member. */
+  /** Names beside faces: this orbit's lines per member. Hidden while a card is open. */
   faceLabels?: (member: OrbitMember) => readonly string[] | null | undefined;
   /** CSS px a face label may reach past the field's edges. */
   faceLabelReach?: OrbitFaceLabelReach;
@@ -904,7 +904,7 @@ function ScaleView({
             slot={p.slot}
           />
         ) : null}
-        {!interactive && p.faceLabels ? (
+        {p.faceLabels && (!interactive || hotAt < 0) ? (
           <FaceLabels
             slot={p.slot}
             size={size}
@@ -1909,7 +1909,7 @@ export interface SimilarityOrbitProps {
   label?: string;
   /** Lights the members who play a role, with a caption; null for none. */
   spotlight?: OrbitSpotlight | null;
-  /** Names beside the faces, drawn only when `interactive` is false (a share card). */
+  /** Names beside the faces: always on a still orbit; on a live one while no card is open. */
   faceLabels?: OrbitFaceLabels;
   /** CSS px a face label may reach past the orbit's box (`OrbitFaceLabelReach`). Default 0. */
   faceLabelReach?: OrbitFaceLabelReach;
@@ -2075,7 +2075,7 @@ export interface SimilarityOrbitPairProps {
   rowClassName?: string;
   /** Lights the members who play a role in both orbits; null for none. */
   spotlight?: OrbitSpotlight | null;
-  /** Names beside the faces, drawn only when `interactive` is false (a share card). */
+  /** Names beside the faces: always on a still orbit; on a live one while no card is open. */
   faceLabels?: OrbitFaceLabels;
   /** CSS px a face label may reach past each orbit's box (`OrbitFaceLabelReach`). Default 0. */
   faceLabelReach?: OrbitFaceLabelReach;
@@ -2252,7 +2252,7 @@ export interface SimilarityOrbitCombinedProps {
   renderActions?: (player: OrbitPlayer, main: boolean, centre: OrbitPlayer) => ReactNode;
   /** Lights the members who play a role, whichever player is centred; null for none. */
   spotlight?: OrbitSpotlight | null;
-  /** Names beside the faces, drawn only when `interactive` is false (a share card). */
+  /** Names beside the faces: always on a still orbit; on a live one while no card is open. */
   faceLabels?: OrbitFaceLabels;
   /** CSS px a face label may reach past the orbit's box (`OrbitFaceLabelReach`). Default 0. */
   faceLabelReach?: OrbitFaceLabelReach;
