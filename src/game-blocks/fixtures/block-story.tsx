@@ -31,6 +31,8 @@ export interface BlockStoryArgs {
   view?: string;
   title?: string;
   subheading?: string;
+  /** `config.options.extra`: what a host page passes (the match page's timeline). */
+  extra?: Record<string, string>;
 }
 
 export const BLOCK_STORY_ARGS: BlockStoryArgs = {
@@ -116,7 +118,11 @@ export function blockStory(id: GameBlockTypeId) {
       title: args.title ?? c.title,
       titleOrigin: args.title ? 'author' : 'default',
       subheading: args.subheading,
-      options: { ...c.options, view: args.view ?? c.options.view },
+      options: {
+        ...c.options,
+        view: args.view ?? c.options.view,
+        extra: args.extra ? { ...c.options.extra, ...args.extra } : c.options.extra,
+      },
       subject:
         args.media === 'crest' ? { ...c.subject, crestUrl: EXAMPLE_CREST } : { ...c.subject },
     };
