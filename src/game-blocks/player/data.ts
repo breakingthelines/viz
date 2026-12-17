@@ -220,14 +220,18 @@ export interface GameBlockOrbitMemberJson {
   rank?: number;
   /** The pair's other player when he is not in this orbit's pool. */
   outsidePool?: boolean;
+  /** His % with the anchor, 0 to 99. Set only under sim-3.x. */
+  similarityPct?: number;
 }
 
-/** One player's pool, closest first. Ranks only, never scores. */
+/** One player's pool, closest first. A % per member only under sim-3.x. */
 export interface GameBlockOrbitJson {
   anchor?: GameBlockRefJson;
   /** "strikers", "centre-backs". */
   poolPhrase?: string;
   members?: GameBlockOrbitMemberJson[];
+  /** The model that ordered it: "sim-3.0". Missing in older blocks. */
+  modelVersion?: string;
 }
 
 /** "Both", "Only Mbappé", and the archetypes on that row. */
@@ -247,4 +251,12 @@ export interface PlayerSimilarityOrbitDataJson {
   archetypeRows?: GameBlockArchetypeRowJson[];
   alikeFamilies?: string[];
   differFamilies?: string[];
+  /** Pair only (sim-2.0 and later): reasons, level and confidence. Not drawn. */
+  reasons?: Record<string, unknown>[];
+  level?: Record<string, unknown>;
+  confidence?: string;
+  /** Pair only: the pair's %, 0 to 99, set only under sim-3.x. */
+  similarityPct?: number;
+  /** Pair only: the model that scored the pair. */
+  modelVersion?: string;
 }

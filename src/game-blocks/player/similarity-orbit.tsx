@@ -10,6 +10,7 @@ import {
   ORBIT_REGULAR,
   ORBIT_SINGLE,
   type OrbitData,
+  type OrbitMember,
   type OrbitPlayer,
 } from '../../stats/similarity-orbit-model';
 import type { GameBlockComponentProps } from '../block-props';
@@ -46,9 +47,18 @@ import { baseFrame } from './shared';
  * saved image.
  */
 
+/**
+ * Whether a model's scores are shown: only sim-3.x's % (sim3-scale-2, never
+ * 100). Older models' blocks keep ranks only.
+ */
+export function showsSimilarityPct(modelVersion: string | undefined): boolean {
+  return (modelVersion ?? '').startsWith('sim-3.');
+}
+
 /** The block's orbit as the shared component takes it. */
 export function toOrbitData(o: GameBlockOrbitJson): OrbitData {
   const anchor = o.anchor ?? {};
+  const withPct = showsSimilarityPct(o.modelVersion);
   return {
     anchor: {
       id: anchor.id ?? '',
@@ -72,6 +82,7 @@ export function toOrbitData(o: GameBlockOrbitJson): OrbitData {
         imageUrl: m.player!.imageUrl || undefined,
         rank: m.rank ?? 0,
         ...(m.outsidePool ? { outsidePool: true } : {}),
+        ...(withPct ? { similarity: m.similarityPct ?? 0 } : {}),
       })),
   };
 }
@@ -332,11 +343,43 @@ export function areaRows(data: PlayerSimilarityOrbitDataJson): TextRow[] {
   ].filter((r) => r.values.length > 0);
 }
 
+/**
+ * The pair's headline: its sim-3 % ("75%"), as the Compare page's; else
+ * the verdict. One figure, no caption.
+ */
+export function pairHeadline(data: PlayerSimilarityOrbitDataJson): string {
+  if (showsSimilarityPct(data.modelVersion)) return `${data.similarityPct ?? 0}%`;
+  return orbitVerdict(data.verdict);
+}
+
+function PairPct({ text }: { text: string }) {
+  const skin = useBlockSkin();
+  const { density } = useBlockLayout();
+  return (
+    <p
+      data-slot="orbit-block-pct"
+      style={{
+        margin: 0,
+        fontFamily: skin.fontSans,
+        fontWeight: 700,
+        fontSize: density === 'article' ? 56 : 48,
+        lineHeight: 1,
+        letterSpacing: '-1.5px',
+        fontVariantNumeric: 'tabular-nums',
+        color: 'var(--btl-block-ink-1)',
+      }}
+    >
+      {text}
+    </p>
+  );
+}
+
 function PairText({ data }: { data: PlayerSimilarityOrbitDataJson }) {
-  const verdict = orbitVerdict(data.verdict);
+  const headline = pairHeadline(data);
+  const pct = showsSimilarityPct(data.modelVersion);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {verdict ? <Verdict text={verdict} /> : null}
+      {headline ? pct ? <PairPct text={headline} /> : <Verdict text={headline} /> : null}
       <PairRows roles={roleRows(data)} areas={areaRows(data)} />
     </div>
   );
@@ -363,6 +406,21 @@ function ClosestList({ orbit }: { orbit: OrbitData }) {
               }}
             >
               {m.name}
+              {m.similarity !== undefined ? (
+                <span
+                  data-slot="orbit-block-member-pct"
+                  style={{
+                    marginLeft: 8,
+                    fontFamily: skin.fontSans,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    fontVariantNumeric: 'tabular-nums',
+                    color: 'var(--btl-block-ink-3)',
+                  }}
+                >
+                  {m.similarity}%
+                </span>
+              ) : null}
             </span>
             {m.club ? (
               <span
@@ -387,8 +445,15 @@ export function acrossPools(orbits: readonly OrbitData[]): boolean {
   return !!a?.poolLabel && !!b?.poolLabel && a.poolLabel !== b.poolLabel;
 }
 
+/** A face's label under sim-3.x: his short name and his % ("Malen 78%"). */
+export function orbitPctLabel(m: OrbitMember): string[] | null {
+  if (m.similarity === undefined) return null;
+  return [`${orbitSurname(m.name, m.shortName)} ${m.similarity}%`];
+}
+
 function OrbitVisual({ orbits, interactive }: { orbits: OrbitData[]; interactive: boolean }) {
   const faces = useFaceSources();
+  const labels = (m: OrbitMember) => orbitPctLabel(m);
   if (orbits.length >= 2) {
     const pair = [orbits[0]!, orbits[1]!] as const;
     const anchors = [pair[0].anchor, pair[1].anchor];
@@ -415,6 +480,8 @@ function OrbitVisual({ orbits, interactive }: { orbits: OrbitData[]; interactive
           interactive={interactive}
           motion={interactive}
           faceSources={faces}
+          faceLabels={labels}
+          faceLabelReach={{ x: 24, y: 8 }}
           renderActions={actions}
         />
       );
@@ -428,6 +495,8 @@ function OrbitVisual({ orbits, interactive }: { orbits: OrbitData[]; interactive
         interactive={interactive}
         motion={interactive}
         faceSources={faces}
+        faceLabels={labels}
+        faceLabelReach={{ x: 24, y: 8 }}
         renderActions={actions}
       />
     );
@@ -443,6 +512,8 @@ function OrbitVisual({ orbits, interactive }: { orbits: OrbitData[]; interactive
       interactive={interactive}
       motion={interactive}
       faceSources={faces}
+      faceLabels={labels}
+      faceLabelReach={{ x: 24, y: 8 }}
       renderActions={(p) => <StripActions player={p} anchors={[single.anchor]} />}
     />
   );

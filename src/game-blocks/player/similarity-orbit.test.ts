@@ -13,7 +13,16 @@ import {
   playerRouteId,
 } from './orbit-links';
 import type { PlayerSimilarityOrbitDataJson } from './data';
-import { acrossPools, areaRows, orbitVerdict, roleRows, toOrbitData } from './similarity-orbit';
+import {
+  acrossPools,
+  areaRows,
+  orbitPctLabel,
+  orbitVerdict,
+  pairHeadline,
+  roleRows,
+  showsSimilarityPct,
+  toOrbitData,
+} from './similarity-orbit';
 
 function config(json: GameBlockJson): GameBlockConfig<PlayerSimilarityOrbitDataJson> {
   const res = toGameBlockConfig(json);
@@ -29,6 +38,23 @@ function render(json: GameBlockJson, density: GameBlockDensity = 'article') {
 
 const SINGLE = PLAYER_EXAMPLES['player-similarity-orbit'];
 const PAIR = PLAYER_ORBIT_PAIR_EXAMPLE;
+
+/** A block JSON with sim-3's % on every member and, for a pair, the pair's. */
+function sim3(json: GameBlockJson, pairPct?: number): GameBlockJson {
+  const copy = JSON.parse(JSON.stringify(json)) as GameBlockJson & {
+    playerSimilarityOrbit: PlayerSimilarityOrbitDataJson;
+  };
+  const d = copy.playerSimilarityOrbit;
+  for (const o of d.orbits ?? []) {
+    o.modelVersion = 'sim-3.0';
+    (o.members ?? []).forEach((m, i) => (m.similarityPct = Math.max(0, 90 - i)));
+  }
+  if (pairPct !== undefined) {
+    d.modelVersion = 'sim-3.0';
+    d.similarityPct = pairPct;
+  }
+  return copy;
+}
 
 describe('similarity orbit block', () => {
   it('maps the block orbit onto the shared component data, closest first, ranks kept', () => {
@@ -127,6 +153,47 @@ describe('similarity orbit block', () => {
     expect(html).toContain(
       'Erling Haaland, from outside this pool, would be 85th closest of the 156 other strikers to Kylian Mbappé.'
     );
+  });
+});
+
+describe('sim-3 %', () => {
+  it('is shown only under sim-3.x', () => {
+    expect(showsSimilarityPct('sim-3.0')).toBe(true);
+    expect(showsSimilarityPct('sim-3.2')).toBe(true);
+    expect(showsSimilarityPct('sim-2.1')).toBe(false);
+    expect(showsSimilarityPct(undefined)).toBe(false);
+    expect(toOrbitData(config(PAIR).data.orbits![0]!).members[0]!.similarity).toBeUndefined();
+    expect(toOrbitData(config(sim3(PAIR)).data.orbits![0]!).members[0]!.similarity).toBe(90);
+  });
+
+  it('puts a % beside each closest name and each face, with no hint text', () => {
+    const html = render(sim3(SINGLE), 'tile');
+    expect(html).toContain('data-slot="orbit-block-member-pct"');
+    expect(html).toContain('>90%<');
+    expect(html).toContain('>89%<');
+    expect(html).toContain('-face-label"');
+    expect(html).not.toMatch(/alike|as close as/i);
+    const plain = render(SINGLE, 'tile');
+    expect(plain).not.toContain('orbit-block-member-pct');
+    expect(plain).not.toContain('-face-label"');
+  });
+
+  it('labels a face with his short name and %', () => {
+    expect(orbitPctLabel({ id: 'a', name: 'Antonio Nusa', rank: 1, similarity: 75 })).toEqual([
+      'Nusa 75%',
+    ]);
+    expect(orbitPctLabel({ id: 'a', name: 'Antonio Nusa', rank: 1 })).toBeNull();
+  });
+
+  it("heads a pair with the pair's one %, else the verdict", () => {
+    const d = config(sim3(PAIR, 75)).data;
+    expect(pairHeadline(d)).toBe('75%');
+    const html = render(sim3(PAIR, 75));
+    expect(html).toContain('data-slot="orbit-block-pct"');
+    expect(html.match(/data-slot="orbit-block-pct"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-slot="orbit-block-verdict"');
+    expect(pairHeadline(config(PAIR).data)).toBe('Different profiles');
+    expect(render(PAIR)).not.toContain('orbit-block-pct');
   });
 });
 

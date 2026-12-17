@@ -193,7 +193,7 @@ describe('orbit ranks and labels', () => {
       )
     ).toBe('Mathys Tel is the closest of the 186 other wingers to Noni Madueke.');
     expect(singleOrbitLabel(named)).toBe(
-      'Kylian Mbappé at the centre, the 157 other strikers in the top five leagues around him, nearer means more alike. Closest: Donyell Malen, Player m1, Player m2.'
+      'Kylian Mbappé at the centre, the 157 other strikers in the top five leagues around him, nearer means more similar. Closest: Donyell Malen, Player m1, Player m2.'
     );
   });
 

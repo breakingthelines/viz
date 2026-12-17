@@ -5,6 +5,18 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.58.0]
+
+### Added
+
+- Orbit block: the sim-3 % (owner, 17 Dec 2026). Under a sim-3.x model (`GameBlockOrbit.model_version`), each closest name and each face carries its % ("Malen 78%"), and a pair is headed by the pair's one % ("75%") in place of the verdict. Older models' blocks are unchanged. No hint text.
+- Face labels on a live orbit show while no card is open (`faceLabels` was still-only).
+- Generated types synced to protos 0.278.0.
+
+### Changed
+
+- The orbit's accessible name says "nearer means more similar".
+
 ## [0.57.0]
 
 ### Changed

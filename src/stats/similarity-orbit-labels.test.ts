@@ -58,11 +58,11 @@ describe('face labels on a still orbit', () => {
     expect(html).toContain(`width:${((38 / 340) * 100).toFixed(3)}cqw`);
   });
 
-  it('draws no labels on an interactive orbit or without the prop', () => {
+  it('labels a live orbit while no card is open, and draws none without the prop', () => {
     const live = renderToStaticMarkup(
       createElement(SimilarityOrbit, { orbit: ANA, faceLabels: named, slot: 'card' })
     );
-    expect(live).not.toContain('face-label');
+    expect(live).toContain('face-label');
     const plain = renderToStaticMarkup(
       createElement(SimilarityOrbit, { orbit: ANA, interactive: false, slot: 'card' })
     );

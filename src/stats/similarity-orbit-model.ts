@@ -159,7 +159,7 @@ export function pairOrbitLabel(data: OrbitData, compared: OrbitPlayer): string {
 
 /**
  * One orbit, for screen readers: "Kylian Mbappé at the centre, the 157 other
- * strikers in the top five leagues around him, nearer means more alike.
+ * strikers in the top five leagues around him, nearer means more similar.
  * Closest: Donyell Malen, Nicolas Jackson, Georges Mikautadze."
  */
 export function singleOrbitLabel(data: OrbitData): string {
@@ -168,7 +168,7 @@ export function singleOrbitLabel(data: OrbitData): string {
     .map((m) => m.name)
     .filter(Boolean)
     .join(', ');
-  return `${data.anchor.name} at the centre, the ${poolSize(data)} other ${data.plural || 'players'} in the top five leagues around him, nearer means more alike. Closest: ${top}.`;
+  return `${data.anchor.name} at the centre, the ${poolSize(data)} other ${data.plural || 'players'} in the top five leagues around him, nearer means more similar. Closest: ${top}.`;
 }
 
 /**
