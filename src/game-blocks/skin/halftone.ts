@@ -214,8 +214,14 @@ export function useHalftone(
 /**
  * Whether `src` loads as a CORS image, the way the poster draws it (the saved
  * image needs it untainted). `working` until it settles, `none` with no src.
+ * `plain` loads it as an on-screen image would, with no CORS check, for a
+ * picture that is only shown (the title picture): an origin the CDN does not
+ * allow still shows it.
  */
-export function useImageLoads(src: string | undefined): 'working' | 'ok' | 'none' {
+export function useImageLoads(
+  src: string | undefined,
+  { plain = false }: { plain?: boolean } = {}
+): 'working' | 'ok' | 'none' {
   const [state, setState] = useState<{ for: string | undefined; ok: boolean }>({
     for: undefined,
     ok: false,
@@ -224,7 +230,7 @@ export function useImageLoads(src: string | undefined): 'working' | 'ok' | 'none
     if (!src || typeof Image === 'undefined') return;
     let live = true;
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (!plain) img.crossOrigin = 'anonymous';
     img.onload = () => {
       if (live) setState({ for: src, ok: img.naturalWidth > 0 });
     };

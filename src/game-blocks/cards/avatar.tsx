@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { resolveMediaSrc, useBlockSkin, useMediaBase } from '../skin/index';
 
 /** A round avatar; the name's first letter when there is no picture. */
@@ -13,6 +14,7 @@ export function Avatar({
   const skin = useBlockSkin();
   const base = useMediaBase();
   const url = resolveMediaSrc(src, base);
+  const [failed, setFailed] = useState<string | undefined>();
   const box = {
     width: size,
     height: size,
@@ -20,8 +22,16 @@ export function Avatar({
     flex: 'none',
     display: 'block',
   } as const;
-  if (url) {
-    return <img data-slot="card-avatar" src={url} alt="" style={{ ...box, objectFit: 'cover' }} />;
+  if (url && failed !== url) {
+    return (
+      <img
+        data-slot="card-avatar"
+        src={url}
+        alt=""
+        onError={() => setFailed(url)}
+        style={{ ...box, objectFit: 'cover' }}
+      />
+    );
   }
   return (
     <span

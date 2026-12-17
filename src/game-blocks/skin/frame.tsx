@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from 'react';
 import { useImageSave } from '#/components/use-image-save';
-import { BtlMark } from '#/football/lib/btl-logo';
 import { BtlWordmark, ProviderMark } from '#/football/lib/panel-footer';
 import { resolveDensity, type GameBlockDensity, type GameBlockLook } from '../types';
 import { useBlockLocked, usePlansHref } from '../values';
@@ -421,57 +420,48 @@ function titlePictures(media: BlockMedia | undefined, mediaBase: string): TitleP
     .map((s) => ({ kind: 'crest' as const, src: resolveMediaSrc(s, mediaBase) }));
 }
 
-/** One picture beside the title, or the BTL mark when it does not load. */
+/**
+ * One picture beside the title. A picture that does not load draws nothing:
+ * never the BTL mark, which is not the subject. It loads as a plain on-screen
+ * image, with no CORS check, so a host the CDN does not allow still shows it
+ * (see `Crest`); the saved image refetches it itself.
+ */
 function TitlePic({ pic }: { pic: TitlePicture }) {
   const scale = useBlockScale();
-  const loads = useImageLoads(pic.src);
+  const loads = useImageLoads(pic.src, { plain: true });
   const size = pic.kind === 'headshot' ? scale.headshot : scale.crest;
-  if (pic.src && loads === 'ok') {
+  if (!pic.src || loads === 'none') return null;
+  if (loads === 'working') {
     return (
-      <img
-        src={pic.src}
-        alt=""
-        data-title-face={pic.kind}
-        crossOrigin={pic.src.startsWith('data:') ? undefined : 'anonymous'}
-        style={{
-          display: 'block',
-          width: size,
-          height: size,
-          flexShrink: 0,
-          borderRadius: pic.kind === 'crest' ? 0 : '50%',
-          objectFit: pic.kind === 'crest' ? 'contain' : 'cover',
-          objectPosition: 'top',
-          background: pic.kind === 'crest' ? 'transparent' : 'var(--btl-block-track)',
-        }}
+      <span
+        data-title-face="pending"
+        style={{ display: 'block', width: size, height: size, flexShrink: 0 }}
       />
     );
   }
-  return <TitleMark />;
-}
-
-function TitleMark() {
-  const scale = useBlockScale();
-  const box = scale.crest;
   return (
-    <span
-      data-title-face="mark"
+    <img
+      src={pic.src}
+      alt=""
+      data-title-face={pic.kind}
       style={{
-        display: 'grid',
-        placeItems: 'center',
-        width: box,
-        height: box,
+        display: 'block',
+        width: size,
+        height: size,
         flexShrink: 0,
+        borderRadius: pic.kind === 'crest' ? 0 : '50%',
+        objectFit: pic.kind === 'crest' ? 'contain' : 'cover',
+        objectPosition: 'top',
+        background: pic.kind === 'crest' ? 'transparent' : 'var(--btl-block-track)',
       }}
-    >
-      <BtlMark style={{ width: Math.round(box * 0.62), height: Math.round(box * 0.62) }} />
-    </span>
+    />
   );
 }
 
 /**
  * The subject picture left of the title (style.md, Subject picture): a round
  * headshot for a player, the crest for a club, both for a pair, 12px from
- * the title. The BTL mark stands in for a picture that does not load. Blocks
+ * the title. A picture that does not load draws nothing. Blocks
  * with no subject picture (league tables, fixtures, rankings) pass no media.
  */
 export function TitleArt({ media }: { media: BlockMedia | undefined }) {
@@ -480,7 +470,9 @@ export function TitleArt({ media }: { media: BlockMedia | undefined }) {
   if (!media) return null;
   return (
     <span data-title-art="" style={{ display: 'flex', flex: 'none', gap: 6, alignItems: 'center' }}>
-      {pics.length === 0 ? <TitleMark /> : pics.map((pic, i) => <TitlePic key={i} pic={pic} />)}
+      {pics.map((pic, i) => (
+        <TitlePic key={i} pic={pic} />
+      ))}
     </span>
   );
 }
