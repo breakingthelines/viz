@@ -123,10 +123,17 @@ describe('timeline row icons', () => {
     expect(miss).toContain('stroke-linecap="round"');
   });
 
-  it('puts a boot before an "Assist X" line, only with icons', () => {
+  it('puts a pass arrow before the assister, with no visible "Assist" word, only with icons', () => {
     const on = render(page(PAGE, withAssist));
     expect(icons(on)).toEqual(['goal', 'assist', 'goal']);
-    expect(on).toContain('Assist Diomande');
+    // The word is there for screen readers, in visually hidden text.
+    expect(on).toMatch(/<span style="[^"]*clip:rect\(0 0 0 0\)[^"]*">Assist <\/span>Diomande/);
+    // Strip that hidden span and no "Assist" is left to see.
+    expect(on.replace(/<span style="[^"]*clip:[^"]*">Assist <\/span>/g, '')).not.toContain(
+      'Assist'
+    );
+    const off = render(page({ chrome: 'none', icons: 'off' }, withAssist));
+    expect(off).toContain('Assist Diomande');
     expect(icons(render(page({ chrome: 'none', icons: 'off' }, withAssist)))).toEqual([]);
   });
 
