@@ -1,10 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
+import type { GameBlockConfig } from '../types';
+import { GameBlockView } from '../view';
+import type { MatchTimelineDataJson } from './types';
 import {
   BLOCK_STORY_ARGS,
   BLOCK_STORY_ARG_TYPES,
   blockStory,
   commonChecks,
+  exampleConfig,
   lockedChecks,
   unavailableStory,
 } from '../fixtures/block-story';
@@ -64,6 +68,115 @@ export const PageHalfTime: Story = {
 export const PageStoppage: Story = {
   args: { extra: { ...PAGE, order: 'newest', liveMinute: '90+3' } },
 };
+const ref = (n: string) => ({ id: `p-${n}`, name: n });
+/** One of each kind of row: every icon the page's list draws. EXAMPLE FIGURES ONLY. */
+const EVERY_KIND: MatchTimelineDataJson = {
+  match: {
+    home: { team: { id: 'h', name: 'Arsenal' }, score: 2 },
+    away: { team: { id: 'a', name: 'Real Madrid' }, score: 1 },
+  },
+  events: [
+    {
+      minute: '8',
+      side: 'GAME_BLOCK_SIDE_AWAY',
+      kind: 'KIND_GOAL',
+      player: ref('Mbappe'),
+      relatedPlayer: ref('Diomande'),
+    },
+    {
+      minute: '17',
+      side: 'GAME_BLOCK_SIDE_HOME',
+      kind: 'KIND_PENALTY_GOAL',
+      player: ref('Odegaard'),
+    },
+    {
+      minute: '23',
+      side: 'GAME_BLOCK_SIDE_AWAY',
+      kind: 'KIND_MISSED_PENALTY',
+      player: ref('Vinicius'),
+    },
+    { minute: '31', side: 'GAME_BLOCK_SIDE_AWAY', kind: 'KIND_OWN_GOAL', player: ref('Diomande') },
+    {
+      minute: '38',
+      side: 'GAME_BLOCK_SIDE_HOME',
+      kind: 'KIND_YELLOW_CARD',
+      player: ref('Rice'),
+      detail: 'Foul',
+    },
+    {
+      minute: '44',
+      side: 'GAME_BLOCK_SIDE_AWAY',
+      kind: 'KIND_VAR',
+      detail: 'Goal cancelled',
+    },
+    {
+      minute: '46',
+      side: 'GAME_BLOCK_SIDE_HOME',
+      kind: 'KIND_SUBSTITUTION',
+      player: ref('Gyokeres'),
+      relatedPlayer: ref('Guimaraes'),
+    },
+    {
+      minute: '58',
+      side: 'GAME_BLOCK_SIDE_HOME',
+      kind: 'KIND_RED_CARD',
+      player: ref('Saliba'),
+      detail: 'Red card',
+    },
+    {
+      minute: '71',
+      side: 'GAME_BLOCK_SIDE_AWAY',
+      kind: 'KIND_RED_CARD',
+      player: ref('Tchouameni'),
+      detail: 'Second yellow',
+    },
+  ],
+};
+
+function everyKind(extra: Record<string, string>, width = 680) {
+  return function EveryKind() {
+    const c = exampleConfig('match-timeline');
+    const config: GameBlockConfig = {
+      ...c,
+      data: EVERY_KIND as unknown as Record<string, unknown>,
+      options: { ...c.options, extra },
+    };
+    return (
+      <div style={{ width, maxWidth: '100vw', margin: '0 auto', padding: '28px 0' }}>
+        <GameBlockView config={config} density="article" />
+      </div>
+    );
+  };
+}
+
+/** Every icon on a page: ball, penalty ball, missed penalty, own goal, cards, VAR, substitution, assist boot. */
+export const PageEveryKind: Story = {
+  render: everyKind(PAGE),
+  play: async ({ canvasElement }) => {
+    const kinds = [...canvasElement.querySelectorAll('[data-event-icon]')].map((e) =>
+      e.getAttribute('data-event-icon')
+    );
+    await expect(kinds).toEqual([
+      'goal',
+      'assist',
+      'penalty',
+      'missed-penalty',
+      'own-goal',
+      'yellow-card',
+      'var',
+      'substitution',
+      'red-card',
+      'second-yellow',
+    ]);
+  },
+};
+export const PageEveryKind390: Story = { render: everyKind(PAGE, 390) };
+/** The same rows with icons off: the inline card chip returns. */
+export const PageNoIcons: Story = { render: everyKind({ ...PAGE, icons: 'off' }) };
+/** The default article and share-card look, with no icons (the default). */
+export const ArticleNoIcons: Story = { render: everyKind({}) };
+/** The same article look with icons on (`icons: "on"`), to compare. */
+export const ArticleWithIcons: Story = { render: everyKind({ icons: 'on' }) };
 export const Unavailable: Story = {
   render: unavailableStory('match-timeline', 'Not played yet'),
 };
