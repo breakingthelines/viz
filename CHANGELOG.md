@@ -10,6 +10,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 ### Changed
 
 - Match timeline, page mode (owner, 18 Dec 2026): on a wide page the list is two columns round a centre column of minutes, home on the left and away on the right, instead of one column stretched the width of the content. The running score sits beside the minute on the scorer's side, every row has one height, and the hairline under each row is gone; the halves are told apart by one hairline and a centred "First half" / "Second half". A linked name has no underline and turns BTL red on hover. The strip draws each half as one clean line, with no dotted stoppage run. Phone and article layouts are unchanged.
+- The strip now draws extra time (found on the 2022 World Cup final, whose 108' and 118' goals had no dot): a match that went to extra time gets four halves, the two extra-time halves 15 minutes each with their own stoppage run, labelled 105' and 120'. `stripX` takes the extra-time reach as an optional last argument and `stripSegments` lays the halves out; `TimelineModel` gains `reachEt`. The last mark and end label no longer clip at the right edge.
 - The strip's marks are placed by `placeMarks`: goals and reds keep the lane, quiet marks never move them.
 
 ### Added

@@ -204,19 +204,59 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 
+/** A match's halves on the strip: regular time, then extra time when it was played. */
+const HALF_START = [0, 45, 90, 105] as const;
+const HALF_LEN = [45, 45, 15, 15] as const;
+
+export interface StripSegment {
+  /** x of the half's first minute. */
+  start: number;
+  /** x of its nominal end (45', 90', 105', 120'). */
+  end: number;
+  /** x of its end with the stoppage time reached. */
+  endReach: number;
+}
+
+/**
+ * The strip's halves laid out across `width`: two for a match decided in 90
+ * minutes, four (the extra-time halves are 15 minutes each) when `et` gives
+ * their stoppage time. Every minute is the same width, each half runs on by
+ * its stoppage time, and `gap` px separate the halves.
+ */
+export function stripSegments(
+  reach: [number, number],
+  width: number,
+  x0: number,
+  gap: number,
+  et?: [number, number]
+): StripSegment[] {
+  const reaches = et ? [...reach, ...et] : [...reach];
+  const lens = reaches.map((r, i) => HALF_LEN[i]! + r);
+  const sc = (width - x0 - gap * (lens.length - 1)) / lens.reduce((a, b) => a + b, 0);
+  let at = x0;
+  return lens.map((len, i) => {
+    const start = at;
+    at += len * sc + gap;
+    return { start, end: start + HALF_LEN[i]! * sc, endReach: start + len * sc };
+  });
+}
+
 /** The strip's x for a row, in px from the left. */
 export function stripX(
   r: Pick<TimelineRow, 'base' | 'added' | 'phase'>,
   reach: [number, number],
   width: number,
   x0: number,
-  gap: number
+  gap: number,
+  et?: [number, number]
 ): number {
-  const w1 = 45 + reach[0];
-  const w2 = 45 + reach[1];
-  const sc = (width - x0 - gap) / (w1 + w2);
-  if (r.phase === 1) return x0 + (Math.min(r.base, 45) + r.added) * sc;
-  return x0 + w1 * sc + gap + (Math.min(r.base, 90) - 45 + r.added) * sc;
+  const segs = stripSegments(reach, width, x0, gap, et);
+  const i = Math.min(r.phase, segs.length) - 1;
+  const seg = segs[i]!;
+  const sc = (segs[0]!.end - segs[0]!.start) / 45;
+  return (
+    seg.start + (Math.min(r.base, HALF_START[i]! + HALF_LEN[i]!) - HALF_START[i]! + r.added) * sc
+  );
 }
 
 /** Distance of a lane from the axis, and of each stacked level from the lane. */
@@ -246,13 +286,13 @@ export interface PlacedMark extends StripMark {
  * (yellow cards, substitutions, VAR checks, only when `all`) then take the
  * lane where they clear every mark placed there, else the first level out
  * that is clear, so a minute with a goal, a card and two substitutions stacks
- * and none hides another. Extra time and shootout kicks are never drawn.
+ * and none hides another. Shootout kicks are not rows, so never drawn.
  */
 export function placeMarks(marks: StripMark[], all: boolean): PlacedMark[] {
   const out: PlacedMark[] = [];
   const last = { home: -99, away: -99 };
   for (const m of marks) {
-    if (m.r.phase > 2 || !(isGoalRow(m.r) || m.r.kind === 'red')) continue;
+    if (!(isGoalRow(m.r) || m.r.kind === 'red')) continue;
     let x = m.x;
     if (x - last[m.r.side] < LEAD_GAP) x = last[m.r.side] + LEAD_GAP;
     last[m.r.side] = x;
@@ -260,8 +300,7 @@ export function placeMarks(marks: StripMark[], all: boolean): PlacedMark[] {
   }
   if (all) {
     for (const m of marks) {
-      if (m.r.phase > 2 || !(m.r.kind === 'yellow' || m.r.kind === 'sub' || m.r.kind === 'var'))
-        continue;
+      if (!(m.r.kind === 'yellow' || m.r.kind === 'sub' || m.r.kind === 'var')) continue;
       const gap = (other: PlacedMark) => (other.quiet ? QUIET_GAP : LEAD_GAP - 1);
       let level = 0;
       while (
@@ -300,20 +339,16 @@ function MiniStrip({
   const x0 = narrow ? 26 : 30;
   const gap = 8;
   const { reach } = model;
-  const w1 = 45 + reach[0];
-  const w2 = 45 + reach[1];
-  const sc = (width - x0 - gap) / (w1 + w2);
-  const e1 = x0 + 45 * sc;
-  const e1s = x0 + w1 * sc;
-  const s2 = e1s + gap;
-  const e2 = s2 + 45 * sc;
-  const e2s = s2 + w2 * sc;
+  const et = model.extraTime ? model.reachEt : undefined;
+  // Keep the last mark and the end label inside the box.
+  const span = width - 6;
+  const segs = stripSegments(reach, span, x0, gap, et);
   const crest = narrow ? 15 : 16;
   const placed = placeMarks(
     model.rows.map((r, index) => ({
       index,
       r,
-      x: stripX(r, reach, width, x0, gap),
+      x: stripX(r, reach, span, x0, gap, et),
     })),
     !!all
   );
@@ -328,7 +363,7 @@ function MiniStrip({
     y: m.r.side === 'home' ? LY - LANE - STACK * m.level : LY + LANE + STACK * m.level,
   }));
   // The live marker: where the match is now. Beyond it the line is dimmed.
-  const nowX = clock ? stripX(clock, reach, width, x0, gap) : undefined;
+  const nowX = clock ? stripX(clock, reach, span, x0, gap, et) : undefined;
   const nowText = clock
     ? clock.paused
       ? 'HT'
@@ -399,24 +434,35 @@ function MiniStrip({
         aria-hidden={!interactive}
         style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}
       >
-        {page ? line(x0, e1s) : line(x0, e1)}
-        {!page && reach[0] ? line(e1, e1s, true) : null}
-        {page ? line(s2, e2s) : line(s2, e2)}
-        {!page && reach[1] ? line(e2, e2s, true) : null}
-        {[e1, e2].map((x) => (
-          <line key={x} x1={x} x2={x} y1={LY - 3} y2={LY + 3} stroke="var(--btl-block-ink-4)" />
+        {segs.map((g, i) =>
+          page ? (
+            <g key={i}>{line(g.start, g.endReach)}</g>
+          ) : (
+            <g key={i}>
+              {line(g.start, g.end)}
+              {g.endReach > g.end ? line(g.end, g.endReach, true) : null}
+            </g>
+          )
+        )}
+        {segs.map((g, i) => (
+          <line
+            key={i}
+            x1={g.end}
+            x2={g.end}
+            y1={LY - 3}
+            y2={LY + 3}
+            stroke="var(--btl-block-ink-4)"
+          />
         ))}
-        {[
-          [e1, "45'"],
-          [e2, "90'"],
-        ]
+        {segs
+          .map((g, i) => [g.end, ["45'", "90'", "105'", "120'"][i]!] as const)
           .filter(([x]) => nowX === undefined || Math.abs((x as number) - nowX) > 20)
           .map(([x, t]) => (
             <text
               key={t as string}
               x={x as number}
               y={H - 4}
-              textAnchor="middle"
+              textAnchor={(x as number) > span - 12 ? 'end' : 'middle'}
               fontFamily={skin.fontSans}
               fontSize={11}
               fill="var(--btl-block-ink-3)"

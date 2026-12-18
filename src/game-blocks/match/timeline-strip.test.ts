@@ -87,7 +87,7 @@ describe('strip marks', () => {
     expect(all.map((p) => p.index)).toEqual([...all.map((p) => p.index)].sort((a, b) => a - b));
   });
 
-  it('leaves extra time off the strip', () => {
+  it('draws extra-time marks too', () => {
     const row = {
       kind: 'yellow',
       side: 'home',
@@ -96,7 +96,7 @@ describe('strip marks', () => {
       added: 0,
       phase: 3,
     } as TimelineRow;
-    expect(placeMarks([{ index: 0, r: row, x: 500 }], true)).toEqual([]);
+    expect(placeMarks([{ index: 0, r: row, x: 500 }], true).map((p) => p.x)).toEqual([500]);
   });
 
   it('renders a link to the row for each mark, quiet ones too, only on a page', () => {

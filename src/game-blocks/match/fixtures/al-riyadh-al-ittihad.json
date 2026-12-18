@@ -1,0 +1,243 @@
+{
+  "match": {
+    "home": {
+      "team": {
+        "id": "home",
+        "name": "Al-Riyadh"
+      },
+      "score": 0
+    },
+    "away": {
+      "team": {
+        "id": "away",
+        "name": "Al-Ittihad"
+      },
+      "score": 2
+    },
+    "status": "GAME_BLOCK_MATCH_STATUS_FINISHED"
+  },
+  "events": [
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "11",
+      "player": {
+        "id": "En-Nesyri",
+        "name": "En-Nesyri"
+      },
+      "kind": "KIND_GOAL",
+      "relatedPlayer": {
+        "id": "Bergwijn",
+        "name": "Bergwijn"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "13",
+      "player": {
+        "id": "Trézéguet",
+        "name": "Trézéguet"
+      },
+      "kind": "KIND_VAR",
+      "detail": "Check"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "15",
+      "player": {
+        "id": "Trézéguet",
+        "name": "Trézéguet"
+      },
+      "kind": "KIND_RED_CARD"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "23",
+      "player": {
+        "id": "En-Nesyri",
+        "name": "En-Nesyri"
+      },
+      "kind": "KIND_GOAL",
+      "relatedPlayer": {
+        "id": "Bergwijn",
+        "name": "Bergwijn"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "23",
+      "player": {
+        "id": "En-Nesyri",
+        "name": "En-Nesyri"
+      },
+      "kind": "KIND_VAR",
+      "detail": "Check"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "45",
+      "player": {
+        "id": "Alessa",
+        "name": "Alessa"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Dahal",
+        "name": "Dahal"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "68",
+      "player": {
+        "id": "Al-Julaydan",
+        "name": "Al-Julaydan"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Al Shanqiti",
+        "name": "Al Shanqiti"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "68",
+      "player": {
+        "id": "Ilenikhena",
+        "name": "Ilenikhena"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "En-Nesyri",
+        "name": "En-Nesyri"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "68",
+      "player": {
+        "id": "Al Jayzani",
+        "name": "Al Jayzani"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Okou",
+        "name": "Okou"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "74",
+      "player": {
+        "id": "Lopy",
+        "name": "Lopy"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "77",
+      "player": {
+        "id": "Ilenikhena",
+        "name": "Ilenikhena"
+      },
+      "kind": "KIND_VAR",
+      "detail": "Check"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "79",
+      "player": {
+        "id": "Ilenikhena",
+        "name": "Ilenikhena"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "79",
+      "player": {
+        "id": "Al Ghamdi",
+        "name": "Al Ghamdi"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Ali",
+        "name": "Ali"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "79",
+      "player": {
+        "id": "Al Hawsawi",
+        "name": "Al Hawsawi"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Al Sahafi",
+        "name": "Al Sahafi"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "83",
+      "player": {
+        "id": "Qasim",
+        "name": "Qasim"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "85",
+      "player": {
+        "id": "Al Shehri",
+        "name": "Al Shehri"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Aouar",
+        "name": "Aouar"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "87",
+      "player": {
+        "id": "Al Harthi",
+        "name": "Al Harthi"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Antunes",
+        "name": "Antunes"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "87",
+      "player": {
+        "id": "Hazazi",
+        "name": "Hazazi"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Al Harthi",
+        "name": "Al Harthi"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "89",
+      "player": {
+        "id": "Mensah",
+        "name": "Mensah"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    }
+  ]
+}
