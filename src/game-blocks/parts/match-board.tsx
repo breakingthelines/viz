@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
+  EntityLink,
   TABULAR,
   playerShort,
   useBlockLayout,
@@ -22,21 +23,39 @@ import {
  * score, one line per scorer with minutes joined ("Barry 56', 61'").
  */
 
-/** One line per scorer, in first-goal order: "Barry 56', 61'", "Cunha 34' og". */
-export function scorerRuns(scorers: GameBlockScorerJson[], side: GameBlockSideJson): string[] {
-  const out = new Map<string, string[]>();
+/** One scorer's run: his name (with "og" kept apart) and the minutes after it. */
+interface ScorerRun {
+  name: string;
+  /** "56', 61'" or "34' og". */
+  rest: string;
+  player?: GameBlockScorerJson['player'];
+}
+
+function scorerRunItems(scorers: GameBlockScorerJson[], side: GameBlockSideJson): ScorerRun[] {
+  const out = new Map<
+    string,
+    { name: string; og: boolean; mins: string[]; player?: GameBlockScorerJson['player'] }
+  >();
   for (const s of scorers) {
     if (s.side !== side) continue;
     const name = playerShort(s.player);
-    const key = `${name}${s.detail === 'og' ? ' og' : ''}`;
+    const og = s.detail === 'og';
+    const key = `${name}${og ? ' og' : ''}`;
     const minute = `${s.minute ?? ''}'${s.detail === 'pen' ? ' pen' : ''}`;
-    out.set(key, [...(out.get(key) ?? []), minute]);
+    const run = out.get(key) ?? { name, og, mins: [], player: s.player };
+    run.mins.push(minute);
+    out.set(key, run);
   }
-  return [...out.entries()].map(([name, mins]) =>
-    name.endsWith(' og')
-      ? `${name.slice(0, -3)} ${mins.join(', ')} og`
-      : `${name} ${mins.join(', ')}`
-  );
+  return [...out.values()].map((r) => ({
+    name: r.name,
+    rest: `${r.mins.join(', ')}${r.og ? ' og' : ''}`,
+    player: r.player,
+  }));
+}
+
+/** One line per scorer, in first-goal order: "Barry 56', 61'", "Cunha 34' og". */
+export function scorerRuns(scorers: GameBlockScorerJson[], side: GameBlockSideJson): string[] {
+  return scorerRunItems(scorers, side).map((r) => `${r.name} ${r.rest}`);
 }
 
 /**
@@ -76,11 +95,11 @@ export function ScoreBoard({
     letterSpacing: '-0.02em',
     color: 'var(--btl-block-ink-1)',
   };
-  const lines = (side: GameBlockSideJson) => scorerRuns(scorers, side);
+  const lines = (side: GameBlockSideJson) => scorerRunItems(scorers, side);
   const home = lines('GAME_BLOCK_SIDE_HOME');
   const away = lines('GAME_BLOCK_SIDE_AWAY');
   const winner = h > a ? 'home' : a > h ? 'away' : undefined;
-  const scorerList = (runs: string[], align: 'left' | 'right', label: string) =>
+  const scorerList = (runs: ScorerRun[], align: 'left' | 'right', label: string) =>
     runs.length > 0 ? (
       <ul
         aria-label={label}
@@ -94,8 +113,8 @@ export function ScoreBoard({
         }}
       >
         {runs.map((r) => (
-          <li key={r} style={{ whiteSpace: 'nowrap' }}>
-            {r}
+          <li key={`${r.name} ${r.rest}`} style={{ whiteSpace: 'nowrap' }}>
+            <EntityLink href={r.player?.url}>{r.name}</EntityLink> {r.rest}
           </li>
         ))}
       </ul>
@@ -122,7 +141,7 @@ export function ScoreBoard({
           data-block-anchor={winner === 'home' ? 'hero' : undefined}
           style={fig}
         >
-          {h}
+          <EntityLink href={match?.url}>{h}</EntityLink>
         </div>
         {small ? null : scorerList(home, 'right', 'Home scorers')}
       </div>
@@ -138,7 +157,7 @@ export function ScoreBoard({
           data-block-anchor={winner === 'away' ? 'hero' : undefined}
           style={fig}
         >
-          {a}
+          <EntityLink href={match?.url}>{a}</EntityLink>
         </div>
         {small ? null : scorerList(away, 'left', 'Away scorers')}
       </div>
@@ -148,9 +167,19 @@ export function ScoreBoard({
 
 /** "Premier League, Matchday 9" and "1 Nov 2026, Anfield": the two quiet lines under a score. */
 export function matchQuietLines(match: GameBlockMatchJson | undefined): string[] {
+  return matchQuietItems(match).map((l) => l.text);
+}
+
+/** `matchQuietLines`, the competition in the first line opening its page. */
+export function matchQuietItems(
+  match: GameBlockMatchJson | undefined
+): { text: string; href?: string; link?: string }[] {
   if (!match) return [];
   const ko = kickoffParts(match.kickoff);
   const first = [match.competition?.name, match.roundLabel].filter(Boolean).join(', ');
   const second = [ko ? formatDay(ko.day) : '', match.venue].filter(Boolean).join(', ');
-  return [first, second].filter(Boolean);
+  return [
+    { text: first, href: match.competition?.url, link: match.competition?.name },
+    { text: second },
+  ].filter((l) => l.text);
 }

@@ -1,7 +1,7 @@
 import type { GameBlockComponentProps } from '../block-props';
 import { BlockFrame, QuietLines } from '../skin/index';
 import { matchFrame } from '../parts/match-common';
-import { ScoreBoard, matchQuietLines } from '../parts/match-board';
+import { ScoreBoard, matchQuietItems } from '../parts/match-board';
 import type { MatchResultDataJson } from './types';
 
 /**
@@ -13,7 +13,7 @@ export function MatchResultBlock(props: GameBlockComponentProps<MatchResultDataJ
   return (
     <BlockFrame {...matchFrame(props, data.match, 'result')}>
       <ScoreBoard match={data.match} scorers={data.scorers ?? []} />
-      <QuietLines lines={matchQuietLines(data.match)} />
+      <QuietLines lines={matchQuietItems(data.match)} />
     </BlockFrame>
   );
 }

@@ -1,6 +1,7 @@
 import { formatRating } from '../../brand/colour';
 import type { GameBlockComponentProps } from '../block-props';
 import {
+  EntityLink,
   BlockFrame,
   FactRows,
   Num,
@@ -176,10 +177,12 @@ function RatingColumns({
                   overflow: 'hidden',
                 }}
               >
-                {(m.opponent?.shortName || clubShort(m.opponent?.name)).slice(0, narrow ? 7 : 11)}
+                <EntityLink href={m.opponent?.url}>
+                  {(m.opponent?.shortName || clubShort(m.opponent?.name)).slice(0, narrow ? 7 : 11)}
+                </EntityLink>
               </div>
               <div style={{ ...TABULAR, ...small, fontSize: 11, color: 'var(--btl-block-ink-4)' }}>
-                {m.score ?? ''}
+                <EntityLink href={m.url}>{m.score ?? ''}</EntityLink>
               </div>
               {ga ? (
                 <div style={{ ...small, fontSize: 11, color: 'var(--btl-block-ink-2)' }}>{ga}</div>

@@ -103,7 +103,7 @@ function TenureSpans({ tenures, now }: { tenures: GameBlockTenureJson[]; now: nu
           const z = time(t.to) ?? now;
           return (
             <Row key={`${t.team?.id}-${t.from}`} cols={cols} data-tenure-row={String(i)}>
-              <NameCell>{clubFit(t.team?.name, narrow, 14)}</NameCell>
+              <NameCell href={t.team?.url}>{clubFit(t.team?.name, narrow, 14)}</NameCell>
               <span aria-hidden style={{ position: 'relative', height: 10 }}>
                 <span
                   style={{

@@ -1,4 +1,4 @@
-import { TABULAR, useBlockLayout, useBlockSkin, useBodyFont } from '../skin/index';
+import { EntityLink, TABULAR, useBlockLayout, useBlockSkin, useBodyFont } from '../skin/index';
 import type { GameBlockMatchStatJson } from '../match/types';
 import { refName, type GameBlockMatchJson } from './team-league-match-common';
 import { SplitBar } from './team-league-match-ui';
@@ -35,8 +35,12 @@ export function MatchStatRows({
             color: 'var(--btl-block-ink-2)',
           }}
         >
-          <span role="columnheader">{home}</span>
-          <span role="columnheader">{away}</span>
+          <span role="columnheader">
+            <EntityLink href={match?.home?.team?.url}>{home}</EntityLink>
+          </span>
+          <span role="columnheader">
+            <EntityLink href={match?.away?.team?.url}>{away}</EntityLink>
+          </span>
         </div>
       ) : null}
       {stats.map((s, i) => {

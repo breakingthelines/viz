@@ -70,7 +70,7 @@ function SquadRows({ groups }: { groups: GameBlockSquadGroupJson[] }) {
             >
               {narrow ? null : <LabelCell>{i === 0 ? g.label : ''}</LabelCell>}
               <NumCell dim>{p.shirtNumber ?? ''}</NumCell>
-              <NameCell>{p.player?.name}</NameCell>
+              <NameCell href={p.player?.url}>{p.player?.name}</NameCell>
               {ages ? <NumCell dim>{p.age ?? ''}</NumCell> : null}
             </Row>
           ))}

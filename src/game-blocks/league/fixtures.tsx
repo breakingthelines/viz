@@ -119,23 +119,29 @@ function FixtureRows({ games, narrow }: { games: GameBlockMatchJson[]; narrow: b
             const score = played ? `${g.home?.score ?? 0}-${g.away?.score ?? 0}` : '';
             return (
               <Row key={g.gameId || i} cols={cols} last={i === list.length - 1}>
-                <NameCell align="right">{clubFit(g.home?.team?.name, narrow, 13)}</NameCell>
+                <NameCell align="right" href={g.home?.team?.url}>
+                  {clubFit(g.home?.team?.name, narrow, 13)}
+                </NameCell>
                 <CrestCell src={teamCrestSrc(g.home?.team)} />
                 {score ? (
                   <span data-fixture-score="" style={{ textAlign: 'center' }}>
-                    <NumCell align="center">{score}</NumCell>
+                    <NumCell align="center" href={g.url}>
+                      {score}
+                    </NumCell>
                   </span>
                 ) : off(g.status) ? (
                   <LabelCell small align="center" style={{ overflow: 'visible' }}>
                     {statusLabel(g.status)}
                   </LabelCell>
                 ) : (
-                  <NumCell dim align="center">
+                  <NumCell dim align="center" href={g.url}>
                     {kickoffParts(g.kickoff)?.time ?? ''}
                   </NumCell>
                 )}
                 <CrestCell src={teamCrestSrc(g.away?.team)} />
-                <NameCell>{clubFit(g.away?.team?.name, narrow, 13)}</NameCell>
+                <NameCell href={g.away?.team?.url}>
+                  {clubFit(g.away?.team?.name, narrow, 13)}
+                </NameCell>
               </Row>
             );
           })}

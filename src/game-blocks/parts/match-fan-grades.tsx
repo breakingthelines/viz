@@ -1,4 +1,11 @@
-import { BlockScale, TABULAR, playerShort, useBlockLayout, useBlockSkin } from '../skin/index';
+import {
+  BlockScale,
+  EntityLink,
+  TABULAR,
+  playerShort,
+  useBlockLayout,
+  useBlockSkin,
+} from '../skin/index';
 import {
   gradeScaleLabel,
   gradeToScale,
@@ -51,7 +58,7 @@ export function GradeList({
       rows={graded.map((p, i) => ({
         key: p.player?.id || String(i),
         cells: [
-          playerShort(p.player),
+          <EntityLink href={p.player?.url}>{playerShort(p.player)}</EntityLink>,
           typeof p.grade === 'number' ? oneDecimal(p.grade) : '–',
           p.votes ? String(p.votes) : '',
           typeof p.grade === 'number' ? (
@@ -154,7 +161,7 @@ export function GradePitch({
                       color: 'var(--btl-block-ink-3)',
                     }}
                   >
-                    {playerShort(p.player)}
+                    <EntityLink href={p.player?.url}>{playerShort(p.player)}</EntityLink>
                   </span>
                 </span>
               );
@@ -171,7 +178,13 @@ export function GradePitch({
             color: 'var(--btl-block-ink-3)',
           }}
         >
-          {subs.map((p) => `${playerShort(p.player)} ${oneDecimal(p.grade)}`).join(', ')}
+          {subs.map((p, i) => (
+            <span key={p.player?.id || i}>
+              {i > 0 ? ', ' : ''}
+              <EntityLink href={p.player?.url}>{playerShort(p.player)}</EntityLink>{' '}
+              {oneDecimal(p.grade)}
+            </span>
+          ))}
         </p>
       ) : null}
     </div>
@@ -190,6 +203,8 @@ export function FanGradeSides({
 }: {
   sides: {
     name: string;
+    /** The team's page. */
+    url?: string;
     players: GameBlockPlayerGradeJson[];
     average?: number;
     formation?: string;
@@ -211,13 +226,14 @@ export function FanGradeSides({
       {shown.map((s, i) => (
         <section key={s.name || i} aria-label={s.name}>
           <SectionLabel first={i === 0 || (!narrow && view === 'pitch')}>
+            <EntityLink href={s.url}>{s.name}</EntityLink>
             {[
-              s.name,
               view === 'pitch' ? s.formation : undefined,
               typeof s.average === 'number' ? `average ${oneDecimal(s.average)}` : undefined,
             ]
               .filter(Boolean)
-              .join(', ')}
+              .map((part) => `, ${part}`)
+              .join('')}
           </SectionLabel>
           {view === 'pitch' ? (
             <GradePitch players={s.players} top={top} />

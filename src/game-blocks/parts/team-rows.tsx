@@ -29,7 +29,7 @@ export function AbsentRows({ rows, label }: { rows: GameBlockAbsenceJson[]; labe
     <Rows label={label}>
       {rows.map((r, i) => (
         <Row key={r.player?.id || i} cols="minmax(0, 1fr) auto" last={i === rows.length - 1}>
-          <NameCell>{r.player?.name}</NameCell>
+          <NameCell href={r.player?.url}>{r.player?.name}</NameCell>
           <LabelCell small>{absenceNote(r)}</LabelCell>
         </Row>
       ))}

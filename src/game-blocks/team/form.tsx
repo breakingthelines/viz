@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { GameBlockComponentProps } from '../block-props';
 import {
+  EntityLink,
   BlockFrame,
   CrestCell,
   FactRows,
@@ -105,11 +106,11 @@ function FormRows({ matches }: { matches: GameBlockTeamMatchJson[] }) {
             >
               <LabelCell>{formatDay(m.date, { year: false })}</LabelCell>
               <CrestCell src={teamCrestSrc(m.opponent)} />
-              <NameCell>
+              <NameCell href={m.opponent?.url}>
                 {clubFit(m.opponent?.name, narrow, 17)}{' '}
                 <LabelCell style={{ display: 'inline' }}>({venue})</LabelCell>
               </NameCell>
-              <NumCell>{m.score ?? ''}</NumCell>
+              <NumCell href={m.url}>{m.score ?? ''}</NumCell>
               <NumCell
                 dim={r === 'L'}
                 style={r === 'W' ? { color: 'var(--btl-block-subject)' } : undefined}
@@ -234,7 +235,7 @@ function PointsLine({
               textOverflow: 'ellipsis',
             }}
           >
-            {clubShort(m.opponent?.name)}
+            <EntityLink href={m.opponent?.url}>{clubShort(m.opponent?.name)}</EntityLink>
           </span>
         ))}
       </div>

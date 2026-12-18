@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Crest } from '#/football/lib/crest';
 import type { GameBlockComponentProps } from '../block-props';
 import {
+  EntityLink,
   TABULAR,
   useBlockLayout,
   useBlockSkin,
@@ -50,6 +51,7 @@ export function frameBase(
     look: config.look ?? 'editorial',
     title: blockTitle(config),
     titleSlot,
+    titleHref: config.titleOrigin === 'default' ? subject.url : undefined,
     context,
     subheading: config.subheading,
     media: media ?? (crest ? { kind: 'crest', src: crest } : undefined),
@@ -232,10 +234,10 @@ export function RefName({
     objectFit: 'contain',
   };
   return (
-    <>
+    <EntityLink href={value?.url}>
       {image && value?.imageUrl ? <Crest url={value.imageUrl} style={style} /> : null}
       {name}
-    </>
+    </EntityLink>
   );
 }
 

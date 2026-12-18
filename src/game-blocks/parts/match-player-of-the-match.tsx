@@ -1,4 +1,4 @@
-import { BlockScale, TABULAR, playerShort, useBlockSkin } from '../skin/index';
+import { BlockScale, EntityLink, TABULAR, playerShort, useBlockSkin } from '../skin/index';
 import {
   gradeScaleLabel,
   gradeToScale,
@@ -21,7 +21,9 @@ export function PlayerOfTheMatchScale({
   const skin = useBlockSkin();
   const w = winner.grade;
   const r = runnerUp?.grade;
-  const name = (p: GameBlockPlayerGradeJson | undefined) => playerShort(p?.player);
+  const name = (p: GameBlockPlayerGradeJson | undefined) => (
+    <EntityLink href={p?.player?.url}>{playerShort(p?.player)}</EntityLink>
+  );
   return (
     <div style={{ ...TABULAR, fontFamily: skin.fontSans }}>
       {typeof w === 'number' ? (
