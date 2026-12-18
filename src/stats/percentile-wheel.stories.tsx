@@ -47,11 +47,23 @@ function Panel(props: PercentileWheelProps & { width?: number }) {
     if (wheel.comparison && c != null) line += `. ${wheel.comparison.name}, ${ordinal(c)}`;
   }
   return (
-    <div style={{ background: '#151515', padding: 16, width, boxSizing: 'border-box' }}>
+    <div
+      style={{
+        background: '#151515',
+        padding: 16,
+        width,
+        boxSizing: 'border-box',
+      }}
+    >
       <div
         data-testid="readout"
         aria-live="polite"
-        style={{ minHeight: 20, fontSize: 14, color: '#fff', fontFamily: 'Inter, sans-serif' }}
+        style={{
+          minHeight: 20,
+          fontSize: 14,
+          color: '#fff',
+          fontFamily: 'Inter, sans-serif',
+        }}
       >
         {line}
       </div>
@@ -86,7 +98,9 @@ type Story = StoryObj<typeof meta>;
 export const Subject: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const group = canvas.getByRole('group', { name: 'Percentile wheel for Example Player' });
+    const group = canvas.getByRole('group', {
+      name: 'Percentile wheel for Example Player',
+    });
     const root = group as HTMLElement;
 
     // Hover a wedge: it stays, the rest dims, the readout follows.
@@ -316,5 +330,82 @@ export const PhoneLiveFamilies: Story = {
     await checkLabelsClear(root, 14);
     const { widths } = measureLabels(root);
     await expect(widths.map((w) => w.text)).toContain('Interceptions');
+  },
+};
+
+/**
+ * Filled comparison (owner, 2026-12-18): one filled shape per player, no
+ * numbers; hover or tap on a metric lights its sector and opens a callout
+ * with each player's percentile, their names linking to profiles.
+ */
+export const FilledComparison: Story = {
+  args: {
+    comparison: { ...COMPARISON, label: 'Rogers', href: '/rogers' },
+    comparisonStyle: 'filled',
+    subject: { label: 'Palmer', href: '/palmer' },
+  },
+  render: (args) => <Panel {...args} width={720} />,
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector('.btl-pw') as HTMLElement;
+    await expect(root.querySelectorAll('.btl-pw-fill').length).toBe(2);
+    await expect(root.querySelector('.btl-pw-tip')).toBeNull();
+    await expect(root.querySelector('.btl-pw-callout')).toBeNull();
+
+    const hit = root.querySelector('.btl-pw-hit[data-k="dw"]')!;
+    await userEvent.hover(hit);
+    const callout = await waitFor(() => {
+      const el = root.querySelector('.btl-pw-callout') as HTMLElement;
+      expect(el).toBeTruthy();
+      return el;
+    });
+    await expect(callout.textContent).toContain('Duels won');
+    await expect(callout.textContent).toContain('Palmer, 67th percentile');
+    await expect(callout.textContent).toContain('Rogers, ');
+    await expect(callout.querySelector('a[href="/palmer"]')?.textContent).toBe('Palmer');
+    await expect(callout.querySelector('a[href="/rogers"]')?.textContent).toBe('Rogers');
+    await expect(root.querySelectorAll('.btl-pw-band').length).toBe(1);
+    await expect(root.querySelector('.btl-pw-lab.btl-pw-on')?.getAttribute('data-k')).toBe('dw');
+    // Inside the wheel.
+    const r = callout.getBoundingClientRect();
+    const box = root.getBoundingClientRect();
+    await expect(r.left).toBeGreaterThanOrEqual(box.left);
+    await expect(r.right).toBeLessThanOrEqual(box.right + 1);
+    await expect(r.bottom).toBeLessThanOrEqual(box.bottom + 1);
+
+    await userEvent.unhover(hit);
+    await waitFor(() => expect(root.querySelector('.btl-pw-callout')).toBeNull());
+
+    // Keyboard focus works as hover does.
+    root.focus();
+    await userEvent.keyboard('{Home}');
+    await waitFor(() =>
+      expect(root.querySelector('.btl-pw-callout')?.textContent).toContain('NP goals')
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(root.querySelector('.btl-pw-callout')).toBeNull());
+  },
+};
+
+export const FilledComparisonTap: Story = {
+  args: {
+    comparison: { ...COMPARISON, label: 'Rogers' },
+    comparisonStyle: 'filled',
+    subject: { label: 'Palmer' },
+    labels: 'short',
+  },
+  render: (args) => <Panel {...args} width={358} />,
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector('.btl-pw') as HTMLElement;
+    const hit = root.querySelector('.btl-pw-hit[data-k="drs"]')!;
+    await userEvent.pointer({ keys: '[TouchA]', target: hit });
+    await waitFor(() =>
+      expect(root.querySelector('.btl-pw-callout')?.textContent).toContain('Dribbles')
+    );
+    const r = root.querySelector('.btl-pw-callout')!.getBoundingClientRect();
+    const box = root.getBoundingClientRect();
+    await expect(r.left).toBeGreaterThanOrEqual(box.left);
+    await expect(r.right).toBeLessThanOrEqual(box.right + 1);
+    await userEvent.pointer({ keys: '[TouchA]', target: hit });
+    await waitFor(() => expect(root.querySelector('.btl-pw-callout')).toBeNull());
   },
 };

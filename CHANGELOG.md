@@ -11,6 +11,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 - Every name a game block draws opens its BTL page when the block carries the page's url (owner, 18 Dec 2026): league table, team stats, leaders, rankings, fixtures and bracket teams; match result scorers, scoreboard (the score opens the match), quiet competition line, timeline, stats headers, lineups and fan grades, player of the match, missing players; squads, transfers, form, match log, career, tenures, details club and out-and-doubtful rows; a default title opens the subject, and a "Home v Away" title links each team. Same ink as the text and no underline, as in the orbit. Plain text when there is no url, on a picker tile and in a saved image. New `EntityLink` (skin), `href` on `NameCell` and `NumCell`, `titleHref` on `BlockFrame`, and `QuietLines` takes `{ text, href, link }`.
 
+## [0.67.0]
+
+### Added
+
+- Percentile wheel, filled comparison (owner, 18 Dec 2026): `comparisonStyle="filled"` draws a comparison as one filled, stepped shape per player, the subject's in BTL red at about 0.45 opacity over the comparison's in off-white at about 0.25, both with a crisp edge and the category grouping and gaps unchanged. It draws no percentile numbers. Hover, tap or keyboard focus on a metric lights its sector with a faint band and a bold name, dims the other names and opens a callout at the pointer or tap, kept inside the wheel: the stat name, then "Palmer, 41st percentile" and "Rogers, 89th percentile". `subject` (`{ label, href? }`) and the comparison's `label` and `href` name the players and link their names. The default `outline` style is unchanged. `ComparisonBars` takes `names={false}` to leave out the two names above the bars, for a page whose own header names both players. `ordinal`, `percentileText`, `percentileLine`, `placeCallout` and `steppedShape` are exported from the wheel's module.
+
 ## [0.66.0]
 
 ### Added
