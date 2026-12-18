@@ -562,9 +562,9 @@ export type PublisherSeoGrants = Message<"btl.common.v1.PublisherSeoGrants"> & {
   searchIndexing: boolean;
 
   /**
-   * This publisher's outbound links must be disclosed as paid placements.
-   * Unlike the two grants above this RESTRICTS rather than permits, so its safe
-   * default is ON for a commercial partner.
+   * Every outbound link in this publisher's items is rel="sponsored". It
+   * decides rel only, not the "Sponsored Content" label. Default false from
+   * v0.251.0.
    *
    * @generated from field: bool sponsored_links = 3;
    */
