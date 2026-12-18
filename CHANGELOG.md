@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.66.0]
+
+### Added
+
+- Orbit block (owner, 18 Dec 2026, Film 1 capture): a pair links to its Compare page (`/game/football/compare/<a>-vs-<b>/<slugs>`) from its title, its headline % or verdict, and a "Compare" link under the rows. Every orbit name links to a player page: the face labels ("Malen 78%"), the single orbit's closest list, and the detail strip's name, using the block's player URL or one built from the id and name. A picker tile draws no links. `pairComparePath` is exported.
+
 ## [0.65.0]
 
 ### Changed

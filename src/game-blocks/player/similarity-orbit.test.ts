@@ -74,7 +74,7 @@ describe('similarity orbit block', () => {
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="Closest to Kylian Mbappé"');
     expect(html).not.toContain('>Closest to Mbappé<');
-    expect(html).toMatch(/Donyell Malen<\/span><span[^>]*>Aston Villa</);
+    expect(html).toMatch(/Donyell Malen(<\/a>)?<\/span><span[^>]*>Aston Villa</);
     expect(html).not.toContain('orbit-block-verdict');
     expect(html).not.toContain('Strikers, top five leagues');
   });
@@ -261,5 +261,38 @@ describe('orbit links', () => {
     });
     expect(o.anchor.shortName).toBe('Kolo Muani');
     expect(o.members[0]!.shortName).toBe('Rodri');
+  });
+});
+
+describe('pair links to the Compare page', () => {
+  const html = render(sim3(PAIR, 75));
+  const links = [...html.matchAll(/href="(\/game\/football\/compare\/[^"]+)"/g)].map((m) => m[1]);
+
+  it('links the title, the % and a Compare link to one compare path', () => {
+    expect(html).toContain('data-slot="orbit-block-compare-link"');
+    expect(html).toContain('data-slot="orbit-block-compare-page"');
+    const pct = /data-slot="orbit-block-pct"[^>]*><a href="([^"]+)"[^>]*>75%<\/a>/.exec(html);
+    expect(pct?.[1]).toMatch(/^\/game\/football\/compare\/[a-z0-9]+-vs-[a-z0-9]+\//);
+    expect(new Set(links.filter((l) => l === pct?.[1])).size).toBe(1);
+  });
+
+  it('draws no link in a picker tile or on a single orbit', () => {
+    expect(render(sim3(PAIR, 75), 'tile')).not.toContain('orbit-block-compare-page');
+    expect(render(SINGLE)).not.toContain('orbit-block-compare-page');
+  });
+});
+
+describe('names link to player pages', () => {
+  it('links the face labels and the closest list on a single sim-3 orbit', () => {
+    const html = render(sim3(SINGLE));
+    expect(html).toMatch(/data-slot="[^"]*-face-label-link"[^>]*>|href="\/game\/football\/player\/[a-z0-9]+\/[^"]+"[^>]*data-slot="[^"]*-face-label-link"/);
+    expect(html).toContain('data-slot="orbit-block-closest-link"');
+  });
+  it('gives every orbit member a player page', () => {
+    const o = (sim3(SINGLE) as { playerSimilarityOrbit: PlayerSimilarityOrbitDataJson })
+      .playerSimilarityOrbit.orbits![0]!;
+    const data = toOrbitData(o);
+    expect(data.anchor.url).toMatch(/^\/game\/football\/player\//);
+    for (const m of data.members) expect(m.url).toMatch(/^\/game\/football\/player\//);
   });
 });
