@@ -181,3 +181,45 @@ export const VerifyValueAlignment: Story = {
     await expect(getComputedStyle(rightValueStack).textAlign).toBe('right');
   },
 };
+
+/**
+ * Per row the winning side's bar is full colour and the losing side's is muted
+ * (owner, 2026-12-18); a tie, or a side with no percentile, leaves both full.
+ * The numbers stay at full strength.
+ */
+export const WinnerBarFull: Story = {
+  args: {
+    left: { name: 'Subject' },
+    right: { name: 'Comparison' },
+    rows: [
+      ...ROWS,
+      {
+        key: 'tie',
+        label: 'Tackles',
+        group: 'Defending',
+        left: { value: 1.2, percentile: 60 },
+        right: { value: 1.2, percentile: 60 },
+        unit: 'per90',
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const rows = [...canvasElement.querySelectorAll('.btl-cb-row')];
+    const fills = (row: Element) =>
+      [...row.querySelectorAll('.btl-cb-fill')].map((f) => getComputedStyle(f).opacity);
+    // Row 1: the subject wins, so the comparison's bar is muted.
+    const [a, b] = fills(rows[0]!);
+    await expect(a).toBe('1');
+    await expect(Number(b)).toBeLessThan(0.5);
+    // Row 2: the comparison wins, so the subject's bar is muted.
+    const [c, d] = fills(rows[1]!);
+    await expect(Number(c)).toBeLessThan(0.5);
+    await expect(d).toBe('1');
+    // Tie: both full.
+    await expect(fills(rows[rows.length - 1]!)).toEqual(['1', '1']);
+    // The numbers are not muted.
+    for (const v of canvasElement.querySelectorAll('.btl-cb-row b')) {
+      await expect(getComputedStyle(v).opacity).toBe('1');
+    }
+  },
+};

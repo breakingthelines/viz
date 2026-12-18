@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.69.0]
+
+### Changed
+
+- Side by side bars (owner, 18 Dec 2026): per row the winning side's bar is full colour and the losing side's is muted (the same hue at 0.38 opacity, red or white alike). A tie, or a side with no percentile, leaves both full. The values stay at full strength. `LOSING_BAR_OPACITY` is exported.
+
 ## [0.68.0]
 
 ### Added

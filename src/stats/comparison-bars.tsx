@@ -142,8 +142,13 @@ function SideValue({
   );
 }
 
+/** A losing side's bar keeps its hue at this opacity; the winner (or a tie) stays full. */
+export const LOSING_BAR_OPACITY = 0.38;
+
 interface SideBarProps {
   percentile: number | null;
+  /** The other side is stronger on this row: the bar draws muted. */
+  muted?: boolean;
   side: 'subject' | 'comparison';
   /** Which edge the bar fills from — the subject's bar grows leftward from
    * the centre gutter, the comparison's grows rightward (mock: `.h2h .ht.l`
@@ -151,7 +156,7 @@ interface SideBarProps {
   fillFrom: 'left' | 'right';
 }
 
-function SideBar({ percentile, side, fillFrom }: SideBarProps) {
+function SideBar({ percentile, side, fillFrom, muted = false }: SideBarProps) {
   const width = percentile === null || !Number.isFinite(percentile) ? 0 : Math.max(percentile, 0);
   const colour = ramp(percentile, side);
   return (
@@ -166,7 +171,9 @@ function SideBar({ percentile, side, fillFrom }: SideBarProps) {
     >
       <span
         className="btl-cb-fill"
+        data-muted={muted ? '' : undefined}
         style={{
+          opacity: muted ? LOSING_BAR_OPACITY : 1,
           position: 'absolute',
           top: 0,
           bottom: 0,
@@ -224,7 +231,7 @@ export function ComparisonBars({
           }
         }
         .${scopeClass} .btl-cb-fill {
-          transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+          transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
         }
         @media (prefers-reduced-motion: reduce) {
           .${scopeClass} .btl-cb-fill {
@@ -277,14 +284,19 @@ export function ComparisonBars({
                   align="left"
                   ordinals={ordinals}
                 />
-                <SideBar percentile={leftP} side="subject" fillFrom="right" />
+                <SideBar percentile={leftP} side="subject" fillFrom="right" muted={rightStronger} />
                 <span
                   className="btl-cb-label"
                   style={{ textAlign: 'center', fontSize: 12.5, color: '#d9d6d6' }}
                 >
                   {row.label}
                 </span>
-                <SideBar percentile={rightP} side="comparison" fillFrom="left" />
+                <SideBar
+                  percentile={rightP}
+                  side="comparison"
+                  fillFrom="left"
+                  muted={leftStronger}
+                />
                 <SideValue
                   value={row.right.value}
                   display={row.right.display}
