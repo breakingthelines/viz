@@ -101,7 +101,16 @@ export function FactRows({ rows }: { rows: (Fact | null | undefined | false)[] }
 }
 
 /** The stat or the scope alone over a strong hairline: "Goals", "vs Premier League strikers". */
-export function SectionHeading({ children }: { children: ReactNode }) {
+export function SectionHeading({
+  children,
+  quiet,
+  align,
+}: {
+  children: ReactNode;
+  /** No rule under it: the caller separates sections itself. */
+  quiet?: boolean;
+  align?: 'left' | 'center';
+}) {
   const skin = useBlockSkin();
   const scale = useBlockScale();
   return (
@@ -111,8 +120,9 @@ export function SectionHeading({ children }: { children: ReactNode }) {
         fontFamily: skin.fontSans,
         fontSize: scale.label,
         color: 'var(--btl-block-ink-3)',
-        paddingBottom: 9,
-        borderBottom: '1px solid var(--btl-block-line-strong)',
+        paddingBottom: quiet ? 12 : 9,
+        borderBottom: quiet ? 0 : '1px solid var(--btl-block-line-strong)',
+        textAlign: align,
       }}
     >
       {children}
@@ -328,7 +338,12 @@ export function CrestCell({ src }: { src?: string }) {
       {url ? (
         <Crest
           url={url}
-          style={{ width: size, height: size, objectFit: 'contain', borderRadius: 0 }}
+          style={{
+            width: size,
+            height: size,
+            objectFit: 'contain',
+            borderRadius: 0,
+          }}
         />
       ) : null}
     </span>

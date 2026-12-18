@@ -94,6 +94,8 @@ export interface TimelineModel {
   shootout: ShootoutKick[];
   /** Stoppage time reached in each half, in minutes (from every event). */
   reach: [number, number];
+  /** Stoppage time reached in each half of extra time (105' and 120'). */
+  reachEt: [number, number];
   /** Whether the game went to extra time. */
   extraTime: boolean;
 }
@@ -137,10 +139,13 @@ export function timelineModel(
   const kicks = shootoutKicks(sorted, match);
   const events = sorted.filter((x) => !kicks.has(x));
   const reach: [number, number] = [0, 0];
+  const reachEt: [number, number] = [0, 0];
   let extraTime = false;
   for (const { base, added } of events) {
     if (base === 45) reach[0] = Math.max(reach[0], added);
     if (base === 90) reach[1] = Math.max(reach[1], added);
+    if (base === 105) reachEt[0] = Math.max(reachEt[0], added);
+    if (base === 120) reachEt[1] = Math.max(reachEt[1], added);
     if (base > 90) extraTime = true;
   }
   // A running clock past the announced stoppage extends the dotted run.
@@ -148,6 +153,8 @@ export function timelineModel(
   if (live) {
     if (live.base === 45) reach[0] = Math.max(reach[0], live.added);
     if (live.base === 90) reach[1] = Math.max(reach[1], live.added);
+    if (live.base === 105) reachEt[0] = Math.max(reachEt[0], live.added);
+    if (live.base === 120) reachEt[1] = Math.max(reachEt[1], live.added);
     if (live.base > 90) extraTime = true;
   }
   const seen = new Set<string>();
@@ -240,7 +247,7 @@ export function timelineModel(
       score: [sh, sa],
     });
   }
-  return { rows, shootout, reach, extraTime };
+  return { rows, shootout, reach, reachEt, extraTime };
 }
 
 type SortedEvent = { e: GameBlockMatchEventJson; i: number; base: number; added: number };

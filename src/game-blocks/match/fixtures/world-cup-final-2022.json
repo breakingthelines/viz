@@ -1,0 +1,413 @@
+{
+  "match": {
+    "home": {
+      "team": {
+        "id": "home",
+        "name": "Argentina"
+      },
+      "score": 3,
+      "penalties": 4
+    },
+    "away": {
+      "team": {
+        "id": "away",
+        "name": "France"
+      },
+      "score": 3,
+      "penalties": 2
+    },
+    "status": "GAME_BLOCK_MATCH_STATUS_FINISHED"
+  },
+  "events": [
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "0",
+      "player": {
+        "id": "Giroud",
+        "name": "Giroud"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Argument"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "23",
+      "player": {
+        "id": "Messi",
+        "name": "Messi"
+      },
+      "kind": "KIND_PENALTY_GOAL"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "36",
+      "player": {
+        "id": "Di María",
+        "name": "Di María"
+      },
+      "kind": "KIND_GOAL",
+      "relatedPlayer": {
+        "id": "Mac Allister",
+        "name": "Mac Allister"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "41",
+      "player": {
+        "id": "Thuram",
+        "name": "Thuram"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Giroud",
+        "name": "Giroud"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "41",
+      "player": {
+        "id": "Kolo Muani",
+        "name": "Kolo Muani"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Dembélé",
+        "name": "Dembélé"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "45+7",
+      "player": {
+        "id": "Enzo Fernández",
+        "name": "Enzo Fernández"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "55",
+      "player": {
+        "id": "Rabiot",
+        "name": "Rabiot"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "64",
+      "player": {
+        "id": "Acuña",
+        "name": "Acuña"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Di María",
+        "name": "Di María"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "71",
+      "player": {
+        "id": "Camavinga",
+        "name": "Camavinga"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Hernández",
+        "name": "Hernández"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "71",
+      "player": {
+        "id": "Coman",
+        "name": "Coman"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Griezmann",
+        "name": "Griezmann"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "80",
+      "player": {
+        "id": "Mbappé",
+        "name": "Mbappé"
+      },
+      "kind": "KIND_PENALTY_GOAL"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "81",
+      "player": {
+        "id": "Mbappé",
+        "name": "Mbappé"
+      },
+      "kind": "KIND_GOAL",
+      "relatedPlayer": {
+        "id": "Thuram",
+        "name": "Thuram"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "87",
+      "player": {
+        "id": "Thuram",
+        "name": "Thuram"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Simulation"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "90",
+      "player": {
+        "id": "Montiel",
+        "name": "Montiel"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Molina",
+        "name": "Molina"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "90+8",
+      "player": {
+        "id": "Acuña",
+        "name": "Acuña"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "96",
+      "player": {
+        "id": "Fofana",
+        "name": "Fofana"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Rabiot",
+        "name": "Rabiot"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "102",
+      "player": {
+        "id": "Paredes",
+        "name": "Paredes"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "De Paul",
+        "name": "De Paul"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "103",
+      "player": {
+        "id": "Lautaro Martínez",
+        "name": "Lautaro Martínez"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Álvarez",
+        "name": "Álvarez"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "108",
+      "player": {
+        "id": "Messi",
+        "name": "Messi"
+      },
+      "kind": "KIND_GOAL"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "113",
+      "player": {
+        "id": "Konaté",
+        "name": "Konaté"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Varane",
+        "name": "Varane"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "114",
+      "player": {
+        "id": "Paredes",
+        "name": "Paredes"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Foul"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "116",
+      "player": {
+        "id": "Montiel",
+        "name": "Montiel"
+      },
+      "kind": "KIND_YELLOW_CARD",
+      "detail": "Handball"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "116",
+      "player": {
+        "id": "Pezzella",
+        "name": "Pezzella"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Mac Allister",
+        "name": "Mac Allister"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "118",
+      "player": {
+        "id": "Mbappé",
+        "name": "Mbappé"
+      },
+      "kind": "KIND_PENALTY_GOAL"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "120+1",
+      "player": {
+        "id": "Disasi",
+        "name": "Disasi"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Koundé",
+        "name": "Koundé"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "120+1",
+      "player": {
+        "id": "Dybala",
+        "name": "Dybala"
+      },
+      "kind": "KIND_SUBSTITUTION",
+      "relatedPlayer": {
+        "id": "Tagliafico",
+        "name": "Tagliafico"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "126",
+      "player": {
+        "id": "Martínez",
+        "name": "Martínez"
+      },
+      "kind": "KIND_YELLOW_CARD"
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "120+1",
+      "kind": "KIND_PENALTY_GOAL",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Mbappé",
+        "name": "Mbappé"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "120+2",
+      "kind": "KIND_PENALTY_GOAL",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Messi",
+        "name": "Messi"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "120+3",
+      "kind": "KIND_MISSED_PENALTY",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Coman",
+        "name": "Coman"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "120+4",
+      "kind": "KIND_PENALTY_GOAL",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Dybala",
+        "name": "Dybala"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "120+5",
+      "kind": "KIND_MISSED_PENALTY",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Tchouaméni",
+        "name": "Tchouaméni"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "120+6",
+      "kind": "KIND_PENALTY_GOAL",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Paredes",
+        "name": "Paredes"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_AWAY",
+      "minute": "120+7",
+      "kind": "KIND_PENALTY_GOAL",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Kolo Muani",
+        "name": "Kolo Muani"
+      }
+    },
+    {
+      "side": "GAME_BLOCK_SIDE_HOME",
+      "minute": "120+8",
+      "kind": "KIND_PENALTY_GOAL",
+      "detail": "Penalty shootout",
+      "player": {
+        "id": "Montiel",
+        "name": "Montiel"
+      }
+    }
+  ]
+}

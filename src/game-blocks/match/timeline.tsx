@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GameBlockComponentProps } from '../block-props';
 import {
   BlockFrame,
@@ -61,6 +61,7 @@ export function MatchTimelineBlock(props: GameBlockComponentProps<MatchTimelineD
     // A glyph per row, in its own column by the minute: on for a page, off
     // for an article or a share card, either way by `icons: "on" | "off"`.
     icons: extra?.icons ? extra.icons === 'on' : extra?.chrome === 'none',
+    all: extra?.events === 'all',
   };
   const model = timelineModel(data, {
     events: extra?.events === 'all' ? 'all' : 'key',
@@ -90,6 +91,8 @@ interface PageOptions {
   newest: boolean;
   live: LiveClock | undefined;
   icons: boolean;
+  /** `events: "all"`: yellow cards, substitutions and VAR checks as well. */
+  all: boolean;
 }
 
 /**
@@ -117,8 +120,20 @@ function TimelineBody({
       {model.rows.length > 0 || model.shootout.length > 0 ? (
         <>
           {model.rows.length > 0 ? (
-            <div style={{ marginTop: look === 'poster' || page.bare ? 0 : scale.sectionGap }}>
-              <MiniStrip model={model} match={match} hl={hl} interactive={live} clock={page.live} />
+            <div
+              style={{
+                marginTop: look === 'poster' || page.bare ? 0 : scale.sectionGap,
+              }}
+            >
+              <MiniStrip
+                model={model}
+                match={match}
+                hl={hl}
+                interactive={live}
+                clock={page.live}
+                page={page.bare}
+                all={page.all}
+              />
             </div>
           ) : null}
           <div style={{ marginTop: scale.sectionGap }}>
@@ -189,19 +204,113 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 
+/** A match's halves on the strip: regular time, then extra time when it was played. */
+const HALF_START = [0, 45, 90, 105] as const;
+const HALF_LEN = [45, 45, 15, 15] as const;
+
+export interface StripSegment {
+  /** x of the half's first minute. */
+  start: number;
+  /** x of its nominal end (45', 90', 105', 120'). */
+  end: number;
+  /** x of its end with the stoppage time reached. */
+  endReach: number;
+}
+
+/**
+ * The strip's halves laid out across `width`: two for a match decided in 90
+ * minutes, four (the extra-time halves are 15 minutes each) when `et` gives
+ * their stoppage time. Every minute is the same width, each half runs on by
+ * its stoppage time, and `gap` px separate the halves.
+ */
+export function stripSegments(
+  reach: [number, number],
+  width: number,
+  x0: number,
+  gap: number,
+  et?: [number, number]
+): StripSegment[] {
+  const reaches = et ? [...reach, ...et] : [...reach];
+  const lens = reaches.map((r, i) => HALF_LEN[i]! + r);
+  const sc = (width - x0 - gap * (lens.length - 1)) / lens.reduce((a, b) => a + b, 0);
+  let at = x0;
+  return lens.map((len, i) => {
+    const start = at;
+    at += len * sc + gap;
+    return { start, end: start + HALF_LEN[i]! * sc, endReach: start + len * sc };
+  });
+}
+
 /** The strip's x for a row, in px from the left. */
 export function stripX(
   r: Pick<TimelineRow, 'base' | 'added' | 'phase'>,
   reach: [number, number],
   width: number,
   x0: number,
-  gap: number
+  gap: number,
+  et?: [number, number]
 ): number {
-  const w1 = 45 + reach[0];
-  const w2 = 45 + reach[1];
-  const sc = (width - x0 - gap) / (w1 + w2);
-  if (r.phase === 1) return x0 + (Math.min(r.base, 45) + r.added) * sc;
-  return x0 + w1 * sc + gap + (Math.min(r.base, 90) - 45 + r.added) * sc;
+  const segs = stripSegments(reach, width, x0, gap, et);
+  const i = Math.min(r.phase, segs.length) - 1;
+  const seg = segs[i]!;
+  const sc = (segs[0]!.end - segs[0]!.start) / 45;
+  return (
+    seg.start + (Math.min(r.base, HALF_START[i]! + HALF_LEN[i]!) - HALF_START[i]! + r.added) * sc
+  );
+}
+
+/** Distance of a lane from the axis, and of each stacked level from the lane. */
+const LANE = 10;
+const STACK = 8;
+/** Goals, own goals and reds lead; the rest are quiet marks. */
+const LEAD_GAP = 11;
+const QUIET_GAP = 8;
+
+export interface StripMark {
+  index: number;
+  r: TimelineRow;
+  /** The row's true x on the strip. */
+  x: number;
+}
+
+export interface PlacedMark extends StripMark {
+  /** Quiet marks (yellow, sub, VAR) draw smaller than goals and reds. */
+  quiet: boolean;
+  /** 0 on the lane; 1, 2 ... are stacked outward when marks share a minute. */
+  level: number;
+}
+
+/**
+ * Where each strip mark sits. Goals and reds go first and keep the lane: two
+ * in one lane never closer than 11px, the later nudged right. The quiet marks
+ * (yellow cards, substitutions, VAR checks, only when `all`) then take the
+ * lane where they clear every mark placed there, else the first level out
+ * that is clear, so a minute with a goal, a card and two substitutions stacks
+ * and none hides another. Shootout kicks are not rows, so never drawn.
+ */
+export function placeMarks(marks: StripMark[], all: boolean): PlacedMark[] {
+  const out: PlacedMark[] = [];
+  const last = { home: -99, away: -99 };
+  for (const m of marks) {
+    if (!(isGoalRow(m.r) || m.r.kind === 'red')) continue;
+    let x = m.x;
+    if (x - last[m.r.side] < LEAD_GAP) x = last[m.r.side] + LEAD_GAP;
+    last[m.r.side] = x;
+    out.push({ ...m, x, quiet: false, level: 0 });
+  }
+  if (all) {
+    for (const m of marks) {
+      if (!(m.r.kind === 'yellow' || m.r.kind === 'sub' || m.r.kind === 'var')) continue;
+      const gap = (other: PlacedMark) => (other.quiet ? QUIET_GAP : LEAD_GAP - 1);
+      let level = 0;
+      while (
+        out.some((o) => o.r.side === m.r.side && o.level === level && Math.abs(o.x - m.x) < gap(o))
+      )
+        level++;
+      out.push({ ...m, quiet: true, level });
+    }
+  }
+  return out.sort((a, b) => a.index - b.index);
 }
 
 function MiniStrip({
@@ -210,12 +319,18 @@ function MiniStrip({
   hl,
   interactive,
   clock,
+  page,
+  all,
 }: {
   model: TimelineModel;
   match: GameBlockMatchJson | undefined;
   hl: Highlight;
   interactive: boolean;
   clock?: LiveClock;
+  /** A match page's strip: one clean line per half, no dotted stoppage run. */
+  page?: boolean;
+  /** Yellow cards, substitutions and VAR checks as quiet marks. */
+  all?: boolean;
 }) {
   const { narrow } = useBlockLayout();
   const skin = useBlockSkin();
@@ -224,29 +339,31 @@ function MiniStrip({
   const x0 = narrow ? 26 : 30;
   const gap = 8;
   const { reach } = model;
-  const w1 = 45 + reach[0];
-  const w2 = 45 + reach[1];
-  const sc = (width - x0 - gap) / (w1 + w2);
-  const e1 = x0 + 45 * sc;
-  const e1s = x0 + w1 * sc;
-  const s2 = e1s + gap;
-  const e2 = s2 + 45 * sc;
-  const e2s = s2 + w2 * sc;
-  const LY = 22;
-  const H = 52;
+  const et = model.extraTime ? model.reachEt : undefined;
+  // Keep the last mark and the end label inside the box.
+  const span = width - 6;
+  const segs = stripSegments(reach, span, x0, gap, et);
   const crest = narrow ? 15 : 16;
-  const last = { home: -99, away: -99 };
-  const marks = model.rows
-    .map((r, index) => ({ r, index }))
-    .filter(({ r }) => (isGoalRow(r) || r.kind === 'red') && r.phase <= 2)
-    .map(({ r, index }) => {
-      let px = stripX(r, reach, width, x0, gap);
-      if (px - last[r.side] < 11) px = last[r.side] + 11;
-      last[r.side] = px;
-      return { r, index, px, y: r.side === 'home' ? LY - 10 : LY + 10 };
-    });
+  const placed = placeMarks(
+    model.rows.map((r, index) => ({
+      index,
+      r,
+      x: stripX(r, reach, span, x0, gap, et),
+    })),
+    !!all
+  );
+  const levels = { home: 0, away: 0 };
+  for (const m of placed) levels[m.r.side] = Math.max(levels[m.r.side], m.level);
+  // Stacked marks need room: the lanes grow outward, the axis labels follow.
+  const LY = 22 + STACK * levels.home;
+  const H = 52 + STACK * (levels.home + levels.away);
+  const marks = placed.map((m) => ({
+    ...m,
+    px: m.x,
+    y: m.r.side === 'home' ? LY - LANE - STACK * m.level : LY + LANE + STACK * m.level,
+  }));
   // The live marker: where the match is now. Beyond it the line is dimmed.
-  const nowX = clock ? stripX(clock, reach, width, x0, gap) : undefined;
+  const nowX = clock ? stripX(clock, reach, span, x0, gap, et) : undefined;
   const nowText = clock
     ? clock.paused
       ? 'HT'
@@ -284,7 +401,11 @@ function MiniStrip({
       data-mini-strip=""
       role={interactive ? 'group' : 'img'}
       aria-label={
-        interactive ? 'Goals and red cards' : marks.map(({ r }) => markLabel(r)).join('; ')
+        interactive
+          ? all
+            ? 'Goals, cards and substitutions'
+            : 'Goals and red cards'
+          : marks.map(({ r }) => markLabel(r)).join('; ')
       }
       style={{ position: 'relative', height: H }}
     >
@@ -313,24 +434,35 @@ function MiniStrip({
         aria-hidden={!interactive}
         style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}
       >
-        {line(x0, e1)}
-        {reach[0] ? line(e1, e1s, true) : null}
-        {line(s2, e2)}
-        {reach[1] ? line(e2, e2s, true) : null}
-        {[e1, e2].map((x) => (
-          <line key={x} x1={x} x2={x} y1={LY - 3} y2={LY + 3} stroke="var(--btl-block-ink-4)" />
+        {segs.map((g, i) =>
+          page ? (
+            <g key={i}>{line(g.start, g.endReach)}</g>
+          ) : (
+            <g key={i}>
+              {line(g.start, g.end)}
+              {g.endReach > g.end ? line(g.end, g.endReach, true) : null}
+            </g>
+          )
+        )}
+        {segs.map((g, i) => (
+          <line
+            key={i}
+            x1={g.end}
+            x2={g.end}
+            y1={LY - 3}
+            y2={LY + 3}
+            stroke="var(--btl-block-ink-4)"
+          />
         ))}
-        {[
-          [e1, "45'"],
-          [e2, "90'"],
-        ]
+        {segs
+          .map((g, i) => [g.end, ["45'", "90'", "105'", "120'"][i]!] as const)
           .filter(([x]) => nowX === undefined || Math.abs((x as number) - nowX) > 20)
           .map(([x, t]) => (
             <text
               key={t as string}
               x={x as number}
               y={H - 4}
-              textAnchor="middle"
+              textAnchor={(x as number) > span - 12 ? 'end' : 'middle'}
               fontFamily={skin.fontSans}
               fontSize={11}
               fill="var(--btl-block-ink-3)"
@@ -361,10 +493,13 @@ function MiniStrip({
             </text>
           </g>
         ) : null}
-        {marks.map(({ r, index, px, y }) => {
-          const on = hl.active === index;
-          const shape =
-            r.kind === 'red' ? (
+        {[...marks]
+          .sort((a, b) => Number(b.quiet) - Number(a.quiet))
+          .map(({ r, index, px, y, quiet }) => {
+            const on = hl.active === index;
+            const shape = quiet ? (
+              <QuietMark kind={r.kind} x={px} y={y} />
+            ) : r.kind === 'red' ? (
               <rect
                 x={px - 3}
                 y={y - 4.5}
@@ -385,39 +520,80 @@ function MiniStrip({
             ) : (
               <circle cx={px} cy={y} r={4.5} fill="var(--btl-block-ink-1)" />
             );
-          if (!interactive) return <g key={index}>{shape}</g>;
-          return (
-            <g
-              key={index}
-              role="button"
-              tabIndex={0}
-              aria-label={markLabel(r)}
-              data-strip-mark={index}
-              onMouseEnter={() => hl.setActive(index)}
-              onMouseLeave={() => hl.setActive(undefined)}
-              onFocus={() => hl.setActive(index)}
-              onBlur={() => hl.setActive(undefined)}
-              onClick={() => hl.setActive(index)}
-              style={{ cursor: 'pointer', outline: 'none' }}
-            >
-              <circle cx={px} cy={y} r={11} fill="transparent" />
-              {on ? (
-                <circle
-                  cx={px}
-                  cy={y}
-                  r={8}
-                  fill="none"
-                  stroke="var(--btl-block-ink-3)"
-                  strokeWidth={1}
-                />
-              ) : null}
-              {shape}
-            </g>
-          );
-        })}
+            if (!interactive) return <g key={index}>{shape}</g>;
+            return (
+              <g
+                key={index}
+                role="button"
+                tabIndex={0}
+                aria-label={markLabel(r)}
+                data-strip-mark={index}
+                onMouseEnter={() => hl.setActive(index)}
+                onMouseLeave={() => hl.setActive(undefined)}
+                onFocus={() => hl.setActive(index)}
+                onBlur={() => hl.setActive(undefined)}
+                onClick={() => hl.setActive(index)}
+                style={{ cursor: 'pointer', outline: 'none' }}
+              >
+                <circle cx={px} cy={y} r={quiet ? 7 : 11} fill="transparent" />
+                {on ? (
+                  <circle
+                    cx={px}
+                    cy={y}
+                    r={quiet ? 6 : 8}
+                    fill="none"
+                    stroke="var(--btl-block-ink-3)"
+                    strokeWidth={1}
+                  />
+                ) : null}
+                {shape}
+              </g>
+            );
+          })}
       </svg>
     </div>
   );
+}
+
+/**
+ * The strip's quiet marks, well under a goal's dot: a yellow card 4x6, the two
+ * substitution arrows 7px wide in ink 3, a VAR check a small outlined screen.
+ */
+function QuietMark({ kind, x, y }: { kind: TimelineRow['kind']; x: number; y: number }) {
+  if (kind === 'yellow')
+    return (
+      <rect x={x - 2} y={y - 3} width={4} height={6} rx={0.8} fill="var(--btl-block-card-yellow)" />
+    );
+  if (kind === 'sub')
+    return (
+      <path
+        data-strip-quiet="sub"
+        d={`M${x - 3.5} ${y - 1.6}H${x + 3.5}M${x + 1.6} ${y - 3.4}L${x + 3.5} ${y - 1.6}L${x + 1.6} ${y + 0.2}M${x + 3.5} ${y + 1.6}H${x - 3.5}M${x - 1.6} ${y - 0.2}L${x - 3.5} ${y + 1.6}L${x - 1.6} ${y + 3.4}`}
+        fill="none"
+        stroke="var(--btl-block-ink-3)"
+        strokeWidth={1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    );
+  return (
+    <rect
+      data-strip-quiet="var"
+      x={x - 3.5}
+      y={y - 2.5}
+      width={7}
+      height={5}
+      rx={1}
+      fill="none"
+      stroke="var(--btl-block-ink-3)"
+      strokeWidth={1}
+    />
+  );
+}
+
+/** On the wide page the halves are told apart by one hairline, not a rule on every row. */
+function halfBreak(first: boolean): CSSProperties | undefined {
+  return first ? undefined : { borderTop: '1px solid var(--btl-block-line)', paddingTop: 20 };
 }
 
 function EventList({
@@ -441,11 +617,14 @@ function EventList({
   const phases = [...new Set(model.rows.map((r) => r.phase))];
   if (page.newest) phases.reverse();
   const shootout = page.newest ? [...model.shootout].reverse() : model.shootout;
+  const spine = page.bare && !narrow;
   const cols = `${narrow ? 44 : 56}px ${page.icons ? `${iconSize}px ` : ''}16px 24px minmax(0, 1fr) auto`;
   const shootoutSection =
     shootout.length > 0 ? (
-      <section data-timeline-shootout="">
-        <SectionHeading>{SHOOTOUT_LABEL}</SectionHeading>
+      <section data-timeline-shootout="" style={spine ? halfBreak(!!page.newest) : undefined}>
+        <SectionHeading quiet={spine} align={spine ? 'center' : undefined}>
+          {SHOOTOUT_LABEL}
+        </SectionHeading>
         <Rows label={SHOOTOUT_LABEL}>
           {shootout.map((k, i) => (
             <EventRow
@@ -460,20 +639,26 @@ function EventList({
               interactive={interactive}
               strong={page.bare}
               iconSize={iconSize}
+              spine={spine}
             />
           ))}
         </Rows>
       </section>
     ) : null;
   return (
-    <div style={{ display: 'grid', rowGap: 24 }}>
+    <div style={{ display: 'grid', rowGap: spine ? 20 : 24 }}>
       {page.newest ? shootoutSection : null}
-      {phases.map((p) => {
+      {phases.map((p, n) => {
         const rows = model.rows.map((r, index) => ({ r, index })).filter(({ r }) => r.phase === p);
         if (page.newest) rows.reverse();
         return (
-          <section key={p}>
-            <SectionHeading>{PHASE_LABEL[p]}</SectionHeading>
+          <section
+            key={p}
+            style={spine ? halfBreak(n === 0 && !(page.newest && shootout.length > 0)) : undefined}
+          >
+            <SectionHeading quiet={spine} align={spine ? 'center' : undefined}>
+              {PHASE_LABEL[p]}
+            </SectionHeading>
             <Rows label={PHASE_LABEL[p]}>
               {rows.map(({ r, index }, i) => (
                 <EventRow
@@ -487,6 +672,7 @@ function EventList({
                   interactive={interactive}
                   strong={page.bare}
                   iconSize={iconSize}
+                  spine={spine}
                 />
               ))}
             </Rows>
@@ -522,6 +708,7 @@ function EventRow({
   interactive,
   strong,
   iconSize,
+  spine,
 }: {
   r: TimelineRow;
   /** A shootout kick: its number leads, "Scored" or "Missed", the shootout score. */
@@ -536,19 +723,151 @@ function EventRow({
   strong?: boolean;
   /** The icon column's width and the glyph's size; 0 draws no icons. */
   iconSize: number;
+  /** The wide page's layout: home left, away right of a column of minutes. */
+  spine?: boolean;
 }) {
   const { narrow } = useBlockLayout();
   const skin = useBlockSkin();
   const scale = useBlockScale();
   const word = useWordStyle();
   const how = kick ? (kick.scored ? 'Scored' : 'Missed') : howLine(r);
+  const headshot = <Headshot player={r.player} fallback={teamCrestSrc(match?.[r.side]?.team)} />;
   const score = kick ? kick.score : r.score;
   const team = match?.[r.side]?.team;
   const href =
     interactive && r.player?.id
-      ? playerPagePath({ id: r.player.id, name: r.player.name ?? '', url: r.player.url })
+      ? playerPagePath({
+          id: r.player.id,
+          name: r.player.name ?? '',
+          url: r.player.url,
+        })
       : undefined;
-  const row = (
+  const nameColor = href && active ? 'var(--btl-block-subject)' : 'var(--btl-block-ink-1)';
+  const minute = kick ? String(kick.order) : r.minute ? `${r.minute}'` : '';
+  const iconEl =
+    iconSize > 0 ? (
+      <span role="cell" style={{ display: 'flex', alignItems: 'center' }}>
+        <EventIcon kind={eventIconKind(r)} size={iconSize} />
+      </span>
+    ) : null;
+  const nameEl = (
+    <span
+      style={{
+        ...word,
+        color: nameColor,
+        transition: 'color 120ms ease',
+        lineHeight: 1.25,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        display: 'flex',
+        alignItems: 'center',
+        maxWidth: '100%',
+      }}
+    >
+      {r.player ? shortName(r.player) : r.kind === 'var' ? 'VAR' : 'Goal'}
+      {iconSize === 0 && (r.kind === 'red' || r.kind === 'yellow') ? (
+        <i
+          aria-hidden
+          style={{
+            display: 'inline-block',
+            width: 7,
+            height: 10,
+            borderRadius: 1,
+            marginLeft: 8,
+            background:
+              r.kind === 'yellow' ? 'var(--btl-block-card-yellow)' : 'var(--btl-block-card-red)',
+          }}
+        />
+      ) : null}
+    </span>
+  );
+  const howEl = how ? (
+    <span
+      style={{
+        fontFamily: skin.fontSans,
+        fontSize: scale.small,
+        color: strong ? 'var(--btl-block-ink-2)' : 'var(--btl-block-ink-3)',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        maxWidth: '100%',
+      }}
+    >
+      {iconSize > 0 && !kick && r.kind === 'goal' && r.assist ? (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            maxWidth: '100%',
+          }}
+        >
+          <AssistIcon size={Math.round(scale.small)} />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span style={VISUALLY_HIDDEN}>Assist </span>
+            {how.replace(/^Assist /, '')}
+          </span>
+        </span>
+      ) : (
+        how
+      )}
+    </span>
+  ) : null;
+  const rowEvents = {
+    'data-timeline-row': !kick && isGoalRow(r) ? '' : undefined,
+    'data-timeline-kick': kick ? (kick.scored ? 'scored' : 'missed') : undefined,
+    'data-timeline-active': active ? '' : undefined,
+  } as const;
+  const row = spine ? (
+    // The wide page: home on the left, away on the right of a centre column of
+    // minutes, so the list reads as the match did. One fixed row height, no rule
+    // between rows; the running score sits beside the minute, on the scorer's side.
+    <Row
+      cols="minmax(0, 1fr) 48px 64px 48px minmax(0, 1fr)"
+      last
+      style={{
+        minHeight: 52,
+        padding: '5px 0',
+        boxSizing: 'border-box',
+        borderRadius: 6,
+        background: active ? 'var(--btl-block-line)' : undefined,
+        transition: 'background 120ms ease',
+      }}
+      {...rowEvents}
+    >
+      {r.side === 'home' ? (
+        <SpineSide home icon={iconEl} head={headshot} name={nameEl} how={howEl} />
+      ) : (
+        <span role="cell" />
+      )}
+      {r.side === 'home' && score ? (
+        <NumCell align="right">{`${score[0]}-${score[1]}`}</NumCell>
+      ) : (
+        <span role="cell" />
+      )}
+      <LabelCell
+        align="center"
+        style={{
+          color: 'var(--btl-block-ink-1)',
+          fontSize: scale.number,
+          fontWeight: 600,
+        }}
+      >
+        {minute}
+      </LabelCell>
+      {r.side === 'away' && score ? (
+        <NumCell align="left">{`${score[0]}-${score[1]}`}</NumCell>
+      ) : (
+        <span role="cell" />
+      )}
+      {r.side === 'away' ? (
+        <SpineSide icon={iconEl} head={headshot} name={nameEl} how={howEl} />
+      ) : (
+        <span role="cell" />
+      )}
+    </Row>
+  ) : (
     <Row
       cols={cols}
       last={last}
@@ -558,20 +877,14 @@ function EventRow({
         background: active ? 'var(--btl-block-line)' : undefined,
         transition: 'background 120ms ease',
       }}
-      data-timeline-row={!kick && isGoalRow(r) ? '' : undefined}
-      data-timeline-kick={kick ? (kick.scored ? 'scored' : 'missed') : undefined}
-      data-timeline-active={active ? '' : undefined}
+      {...rowEvents}
     >
       <LabelCell style={strong ? { color: 'var(--btl-block-ink-1)' } : undefined}>
-        {kick ? String(kick.order) : r.minute ? `${r.minute}'` : ''}
+        {minute}
       </LabelCell>
-      {iconSize > 0 ? (
-        <span role="cell" style={{ display: 'flex', alignItems: 'center' }}>
-          <EventIcon kind={eventIconKind(r)} size={iconSize} />
-        </span>
-      ) : null}
+      {iconEl}
       <CrestCell src={teamCrestSrc(team)} />
-      <Headshot player={r.player} fallback={teamCrestSrc(team)} />
+      {headshot}
       <span
         style={{
           minWidth: 0,
@@ -581,63 +894,8 @@ function EventRow({
           columnGap: 12,
         }}
       >
-        <span
-          style={{
-            ...word,
-            lineHeight: 1.25,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: 'flex',
-            alignItems: 'center',
-            maxWidth: '100%',
-          }}
-        >
-          {r.player ? shortName(r.player) : r.kind === 'var' ? 'VAR' : 'Goal'}
-          {iconSize === 0 && (r.kind === 'red' || r.kind === 'yellow') ? (
-            <i
-              aria-hidden
-              style={{
-                display: 'inline-block',
-                width: 7,
-                height: 10,
-                borderRadius: 1,
-                marginLeft: 8,
-                background:
-                  r.kind === 'yellow'
-                    ? 'var(--btl-block-card-yellow)'
-                    : 'var(--btl-block-card-red)',
-              }}
-            />
-          ) : null}
-        </span>
-        {how ? (
-          <span
-            style={{
-              fontFamily: skin.fontSans,
-              fontSize: scale.small,
-              color: strong ? 'var(--btl-block-ink-2)' : 'var(--btl-block-ink-3)',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              maxWidth: '100%',
-            }}
-          >
-            {iconSize > 0 && !kick && r.kind === 'goal' && r.assist ? (
-              <span
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}
-              >
-                <AssistIcon size={Math.round(scale.small)} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  <span style={VISUALLY_HIDDEN}>Assist </span>
-                  {how.replace(/^Assist /, '')}
-                </span>
-              </span>
-            ) : (
-              how
-            )}
-          </span>
-        ) : null}
+        {nameEl}
+        {howEl}
       </span>
       {score ? <NumCell>{`${score[0]}-${score[1]}`}</NumCell> : <span />}
     </Row>
@@ -660,6 +918,53 @@ function EventRow({
     </a>
   ) : (
     <div {...events}>{row}</div>
+  );
+}
+
+/**
+ * One side of a spine row: the glyph, headshot, name and how-line, in that order
+ * out from the minute. The home side runs right to left, so the two mirror.
+ */
+function SpineSide({
+  home,
+  icon,
+  head,
+  name,
+  how,
+}: {
+  home?: boolean;
+  icon: ReactNode;
+  head: ReactNode;
+  name: ReactNode;
+  how: ReactNode;
+}) {
+  return (
+    <span
+      role="cell"
+      style={{
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: home ? 'row-reverse' : 'row',
+        alignItems: 'center',
+        gap: 10,
+        justifyContent: 'flex-start',
+      }}
+    >
+      {icon}
+      {head}
+      <span
+        style={{
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: home ? 'flex-end' : 'flex-start',
+          textAlign: home ? 'right' : 'left',
+        }}
+      >
+        {name}
+        {how}
+      </span>
+    </span>
   );
 }
 
