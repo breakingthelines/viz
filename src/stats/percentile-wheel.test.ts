@@ -2,7 +2,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ramp } from '../brand/colour';
-import { PercentileWheel, type PercentileWheelProps } from './percentile-wheel';
+import {
+  PercentileWheel,
+  ordinal,
+  percentileLine,
+  placeCallout,
+  steppedShape,
+  type PercentileWheelProps,
+} from './percentile-wheel';
 import {
   COMPARISON,
   GROUP_ORDER,
@@ -168,7 +175,11 @@ describe('curved labels', () => {
   });
 
   it('falls back to the short label for a key it has no word for', () => {
-    const m: StatMetric = { ...SUBJECT_METRICS[0], key: 'xg', shortLabel: 'xG' };
+    const m: StatMetric = {
+      ...SUBJECT_METRICS[0],
+      key: 'xg',
+      shortLabel: 'xG',
+    };
     const ring = layoutLabels(layoutWheel([m], ['Shooting']), WIDE_LABELS);
     expect(ring.labels[0].text).toBe('xG');
   });
@@ -270,7 +281,10 @@ describe('curved labels', () => {
   });
 
   it('draws a family too short for its name as a plain arc', () => {
-    const one: StatMetric = { ...SUBJECT_METRICS[0], group: 'An unusually long family name' };
+    const one: StatMetric = {
+      ...SUBJECT_METRICS[0],
+      group: 'An unusually long family name',
+    };
     const slices = layoutWheel([...SUBJECT_METRICS, one], [...FAMILIES, one.group]);
     const ring = layoutLabels(slices, WIDE_LABELS);
     const f = ring.families.at(-1)!;
@@ -516,7 +530,10 @@ describe('PercentileWheel server render', () => {
       group: 'Admin',
       focusKey: 'tkl',
     };
-    const html = render({ metrics: [...SUBJECT_METRICS, variant], focusKeys: ['tkl'] });
+    const html = render({
+      metrics: [...SUBJECT_METRICS, variant],
+      focusKeys: ['tkl'],
+    });
     expect(html).toMatch(/btl-pw-on" data-k="tkl"/);
     expect(html).toMatch(/btl-pw-on" data-k="tkl_padj"/);
   });
@@ -606,7 +623,13 @@ describe('PercentileWheel server render', () => {
   it('draws and lists the comparison where the subject has no data', () => {
     const metrics = SUBJECT_METRICS.map((m) =>
       m.key === 'int'
-        ? { ...m, value: null, percentile: null, median: null, state: 'no-data' as const }
+        ? {
+            ...m,
+            value: null,
+            percentile: null,
+            median: null,
+            state: 'no-data' as const,
+          }
         : m
     );
     const html = render({ metrics, comparison: COMPARISON });
@@ -627,5 +650,103 @@ describe('PercentileWheel server render', () => {
     });
     expect(count(html, /class="btl-pw-ovl/g)).toBe(14);
     expect(html).not.toMatch(/class="btl-pw-ovl[^"]*" data-k="prgp"/);
+  });
+});
+
+describe('ordinal and the callout lines', () => {
+  it('uses the right suffix, teens included', () => {
+    const want: Record<number, string> = {
+      0: '0th',
+      1: '1st',
+      2: '2nd',
+      3: '3rd',
+      4: '4th',
+      10: '10th',
+      11: '11th',
+      12: '12th',
+      13: '13th',
+      14: '14th',
+      20: '20th',
+      21: '21st',
+      22: '22nd',
+      23: '23rd',
+      24: '24th',
+      41: '41st',
+      52: '52nd',
+      89: '89th',
+      100: '100th',
+      101: '101st',
+      111: '111th',
+    };
+    for (const [n, text] of Object.entries(want)) expect(ordinal(Number(n))).toBe(text);
+  });
+
+  it('words a line as "Palmer, 41st percentile"', () => {
+    expect(percentileLine('Palmer', 41)).toBe('Palmer, 41st percentile');
+    expect(percentileLine('Rogers', 88.6)).toBe('Rogers, 89th percentile');
+    expect(percentileLine('Rogers', 12)).toBe('Rogers, 12th percentile');
+  });
+});
+
+describe('placeCallout', () => {
+  const size = { w: 160, h: 70 };
+  const box = { w: 400, h: 300 };
+  it('sits just past its anchor', () => {
+    expect(placeCallout({ x: 100, y: 100 }, size, box)).toEqual({
+      left: 104,
+      top: 104,
+    });
+  });
+  it('flips to the other side near the right and bottom edges', () => {
+    expect(placeCallout({ x: 380, y: 290 }, size, box)).toEqual({
+      left: 216,
+      top: 216,
+    });
+  });
+  it('stays inside the wheel', () => {
+    const p = placeCallout({ x: 2, y: 2 }, size, { w: 100, h: 60 });
+    expect(p.left).toBeGreaterThanOrEqual(4);
+    expect(p.top).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('PercentileWheel, filled comparison', () => {
+  const html = render({
+    comparison: COMPARISON,
+    comparisonStyle: 'filled',
+    subject: { label: 'Palmer' },
+  });
+
+  it('draws one filled shape per player, the comparison underneath, and no numbers', () => {
+    expect(count(html, /class="btl-pw-fill"/g)).toBe(2);
+    expect(html.indexOf('data-who="comparison"')).toBeLessThan(html.indexOf('data-who="subject"'));
+    expect(html).toContain('fill-opacity="0.45"');
+    expect(html).toContain('fill-opacity="0.25"');
+    expect(count(html, /class="btl-pw-tip/g)).toBe(0);
+    expect(count(html, /class="btl-pw-ovl/g)).toBe(0);
+    expect(count(html, /class="btl-pw-slc btl-pw-solo/g)).toBe(0);
+    // The wedges' hit areas and the category arcs are as before.
+    expect(count(html, /class="btl-pw-hit"/g)).toBe(14);
+    expect(count(html, /data-family=/g)).toBe(5 * 2);
+  });
+
+  it('draws no callout until a metric is active', () => {
+    expect(html).not.toContain('btl-pw-callout"');
+  });
+
+  it('leaves the outline style as it was', () => {
+    expect(count(render({ comparison: COMPARISON }), /class="btl-pw-ovl/g)).toBe(14);
+  });
+
+  it('steps through every metric at its radius and closes', () => {
+    const slices = layoutWheel(SUBJECT_METRICS, GROUP_ORDER);
+    const d = steppedShape(
+      slices,
+      slices.map((s) => radiusFor(s.metric.percentile ?? 0))
+    );
+    expect(d.startsWith('M')).toBe(true);
+    expect(d.endsWith('Z')).toBe(true);
+    expect(count(d, /A/g)).toBe(slices.length * 2);
+    expect(steppedShape([], [])).toBe('');
   });
 });
