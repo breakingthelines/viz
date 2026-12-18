@@ -1,6 +1,7 @@
 import type { GameBlockComponentProps } from '../block-props';
 import {
   BlockFrame,
+  EntityLink,
   LabelCell,
   NumCell,
   Row,
@@ -44,10 +45,14 @@ function StatsTable({ data }: { data: MatchStatsDataJson }) {
           align="right"
           style={{ gridColumn: '2 / span 2', color: 'var(--btl-block-ink-1)' }}
         >
-          {clubShort(data.match?.home?.team?.name)}
+          <EntityLink href={data.match?.home?.team?.url}>
+            {clubShort(data.match?.home?.team?.name)}
+          </EntityLink>
         </LabelCell>
         <LabelCell small style={{ gridColumn: '4 / span 2', color: 'var(--btl-block-ink-1)' }}>
-          {clubShort(data.match?.away?.team?.name)}
+          <EntityLink href={data.match?.away?.team?.url}>
+            {clubShort(data.match?.away?.team?.name)}
+          </EntityLink>
         </LabelCell>
       </Row>
       {stats.map((s, i) => (

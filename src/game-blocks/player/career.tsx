@@ -71,7 +71,7 @@ export function PlayerCareerBlock(props: GameBlockComponentProps<PlayerCareerDat
                     cols={cols}
                     last={spells.length < 2 && i === spells.length - 1}
                   >
-                    <NameCell>{clubName(r.team?.name)}</NameCell>
+                    <NameCell href={r.team?.url}>{clubName(r.team?.name)}</NameCell>
                     {narrow ? null : <LabelCell small>{careerYears(r.years)}</LabelCell>}
                     {nums(r)}
                   </Row>

@@ -5,6 +5,12 @@ All notable changes to `@breakingthelines/viz` are documented in this file.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.68.0]
+
+### Added
+
+- Every name a game block draws opens its BTL page when the block carries the page's url (owner, 18 Dec 2026): league table, team stats, leaders, rankings, fixtures and bracket teams; match result scorers, scoreboard (the score opens the match), quiet competition line, timeline, stats headers, lineups and fan grades, player of the match, missing players; squads, transfers, form, match log, career, tenures, details club and out-and-doubtful rows; a default title opens the subject, and a "Home v Away" title links each team. Same ink as the text and no underline, as in the orbit. Plain text when there is no url, on a picker tile and in a saved image. New `EntityLink` (skin), `href` on `NameCell` and `NumCell`, `titleHref` on `BlockFrame`, and `QuietLines` takes `{ text, href, link }`.
+
 ## [0.66.0]
 
 ### Added

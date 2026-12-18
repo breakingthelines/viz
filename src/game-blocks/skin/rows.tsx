@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Crest } from '#/football/lib/crest';
 import { resolveMediaSrc, useMediaBase } from './assets';
-import { TABULAR } from './primitives';
+import { EntityLink, TABULAR } from './primitives';
 import { useBlockLayout, useBlockScale, useBlockSkin, type BlockLayout } from './provider';
 import type { BlockScaleTokens } from './tokens';
 
@@ -225,10 +225,13 @@ export function NameCell({
   children,
   align,
   style,
+  href,
 }: {
   children: ReactNode;
   align?: 'left' | 'right';
   style?: CSSProperties;
+  /** The BTL page this name opens, when the block carries it. */
+  href?: string;
 }) {
   const word = useWordStyle();
   return (
@@ -244,7 +247,7 @@ export function NameCell({
         ...style,
       }}
     >
-      {children}
+      <EntityLink href={href}>{children}</EntityLink>
     </span>
   );
 }
@@ -313,16 +316,19 @@ export function NumCell({
   dim,
   align = 'right',
   style,
+  href,
 }: {
   children: ReactNode;
   dim?: boolean;
   align?: 'left' | 'right' | 'center';
   style?: CSSProperties;
+  /** The BTL page this figure opens (a score opens its match). */
+  href?: string;
 }) {
   return (
     <span role="cell" style={{ textAlign: align, minWidth: 0 }}>
       <Num dim={dim} style={style}>
-        {children}
+        <EntityLink href={href}>{children}</EntityLink>
       </Num>
     </span>
   );
@@ -384,10 +390,16 @@ export function Bar({ frac, dim, label }: { frac: number; dim?: boolean; label?:
  * plain run ("Premier League, Matchday 9"; "1 Nov 2026, Anfield"). Inter,
  * label size, ink 3.
  */
-export function QuietLines({ lines }: { lines: (string | null | undefined | false)[] }) {
+export type QuietLine =
+  | string
+  | { text: string; href?: string; /** The start of `text` the link covers. */ link?: string };
+
+export function QuietLines({ lines }: { lines: (QuietLine | null | undefined | false)[] }) {
   const skin = useBlockSkin();
   const scale = useBlockScale();
-  const kept = lines.filter((l): l is string => !!l).slice(0, 2);
+  const kept = lines
+    .filter((l): l is QuietLine => !!l && (typeof l === 'string' || !!l.text))
+    .slice(0, 2);
   if (kept.length === 0) return null;
   return (
     <div
@@ -400,9 +412,16 @@ export function QuietLines({ lines }: { lines: (string | null | undefined | fals
         color: 'var(--btl-block-ink-3)',
       }}
     >
-      {kept.map((l) => (
-        <div key={l}>{l}</div>
-      ))}
+      {kept.map((l) => {
+        if (typeof l === 'string') return <div key={l}>{l}</div>;
+        const link = l.href && l.link && l.text.startsWith(l.link) ? l.link : '';
+        return (
+          <div key={l.text}>
+            {link ? <EntityLink href={l.href}>{link}</EntityLink> : null}
+            {l.text.slice(link.length)}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -23,7 +23,7 @@ import {
   useImageLoads,
   type PosterArt,
 } from './halftone';
-import { BlockFigure, TABULAR, useBodyFont } from './primitives';
+import { BlockFigure, EntityLink, TABULAR, useBodyFont } from './primitives';
 import {
   BlockActionsContext,
   DrawnLookContext,
@@ -85,6 +85,8 @@ export interface BlockFrameProps {
   title: string;
   /** Editor only: replaces the title with an editable field. */
   titleSlot?: ReactNode;
+  /** The BTL page the title opens: the subject's, for a default title. */
+  titleHref?: string;
   /**
    * The title on a narrow block, when it differs: club short forms ("Man
    * United v Aston Villa"). Only for a default title; an author's stays.
@@ -497,7 +499,7 @@ function TitleLine({ p, sans }: { p: BlockFrameProps; sans: boolean }) {
         color: 'var(--btl-block-ink-1)',
       }}
     >
-      {p.titleSlot ?? shownTitle(p, narrow)}
+      {p.titleSlot ?? <EntityLink href={p.titleHref}>{shownTitle(p, narrow)}</EntityLink>}
     </h3>
   );
   return (
@@ -903,7 +905,7 @@ function PairPosterBody(
               color: 'var(--btl-block-ink-1)',
             }}
           >
-            {p.titleSlot ?? shownTitle(p, narrow)}
+            {p.titleSlot ?? <EntityLink href={p.titleHref}>{shownTitle(p, narrow)}</EntityLink>}
           </h3>
           {p.subheading ? (
             <p
@@ -1111,7 +1113,7 @@ function PosterBody(p: BlockFrameProps & { art: PosterArt; paperId: string }) {
                 color: 'var(--btl-block-ink-1)',
               }}
             >
-              {p.titleSlot ?? shownTitle(p, narrow)}
+              {p.titleSlot ?? <EntityLink href={p.titleHref}>{shownTitle(p, narrow)}</EntityLink>}
             </h3>
             {p.subheading ? (
               <p

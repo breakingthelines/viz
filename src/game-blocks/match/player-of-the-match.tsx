@@ -47,6 +47,7 @@ export function MatchPlayerOfTheMatchBlock(
     <BlockFrame
       {...base}
       title={title}
+      titleHref={winner?.player?.url}
       titleNarrow={undefined}
       media={
         winner?.player?.id || winner?.player?.imageUrl
@@ -73,8 +74,18 @@ export function MatchPlayerOfTheMatchBlock(
       </div>
       <QuietLines
         lines={[
-          m ? `${matchTitleClean(m)}${score ? `, ${score}` : ''}` : '',
-          [m?.competition?.name, m?.roundLabel].filter(Boolean).join(', '),
+          m
+            ? {
+                text: `${matchTitleClean(m)}${score ? `, ${score}` : ''}`,
+                href: m.url,
+                link: matchTitleClean(m),
+              }
+            : '',
+          {
+            text: [m?.competition?.name, m?.roundLabel].filter(Boolean).join(', '),
+            href: m?.competition?.url,
+            link: m?.competition?.name,
+          },
         ]}
       />
     </BlockFrame>

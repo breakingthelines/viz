@@ -63,11 +63,13 @@ export function PlayerMatchLogBlock(props: GameBlockComponentProps<PlayerMatchLo
                     data-log-row={String(i)}
                   >
                     <LabelCell>{shortDate(m.date)}</LabelCell>
-                    <NameCell>
+                    <NameCell href={m.opponent?.url}>
                       {m.venue === 'GAME_BLOCK_VENUE_AWAY' ? 'at ' : 'v '}
                       {clubFit(m.opponent?.name, narrow, 11)}
                     </NameCell>
-                    <NumCell dim>{m.score ?? ''}</NumCell>
+                    <NumCell dim href={m.url}>
+                      {m.score ?? ''}
+                    </NumCell>
                     {narrow ? null : <NumCell dim>{m.minutes ?? ''}</NumCell>}
                     <NumCell dim={!m.goals}>{m.goals ?? 0}</NumCell>
                     <NumCell dim={!m.assists}>{m.assists ?? 0}</NumCell>

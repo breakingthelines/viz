@@ -99,7 +99,9 @@ function StatBoard({
           {sorted.map((x, i) => (
             <Row key={x.r.team?.id || i} cols={cols} last={i === sorted.length - 1}>
               <CrestCell src={teamCrestSrc(x.r.team)} />
-              <NameCell>{x.r.team?.shortName || clubShort(x.r.team?.name)}</NameCell>
+              <NameCell href={x.r.team?.url}>
+                {x.r.team?.shortName || clubShort(x.r.team?.name)}
+              </NameCell>
               <Bar frac={low ? (x.v > 0 ? best / x.v : 1) : best > 0 ? x.v / best : 0} />
               <NumCell>{x.d ?? String(x.v)}</NumCell>
             </Row>

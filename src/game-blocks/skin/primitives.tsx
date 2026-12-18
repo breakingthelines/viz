@@ -342,3 +342,33 @@ export function BlockScale({
     </span>
   );
 }
+
+/**
+ * A name or crest that opens its BTL page, when the block carries the page's
+ * url. Same ink as the text around it, no underline until hover (the orbit's
+ * links). Plain text when there is no url, on a picker tile (a button itself)
+ * and in a saved image.
+ */
+export function EntityLink({
+  href,
+  children,
+  label,
+}: {
+  href?: string;
+  children: ReactNode;
+  /** The link's accessible name when the children are not text. */
+  label?: string;
+}) {
+  const { density, capturing } = useBlockLayout();
+  if (!href || density === 'tile' || capturing) return <>{children}</>;
+  return (
+    <a
+      href={href}
+      data-slot="block-entity-link"
+      aria-label={label}
+      style={{ color: 'inherit', textDecoration: 'none' }}
+    >
+      {children}
+    </a>
+  );
+}

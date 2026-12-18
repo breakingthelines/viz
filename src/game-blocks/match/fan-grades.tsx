@@ -32,8 +32,16 @@ import type { MatchFanGradesDataJson } from './types';
 export function MatchFanGradesBlock(props: GameBlockComponentProps<MatchFanGradesDataJson>) {
   const data = props.config.data ?? {};
   const sides = [
-    { name: clubName(data.match?.home?.team?.name), players: data.home ?? [] },
-    { name: clubName(data.match?.away?.team?.name), players: data.away ?? [] },
+    {
+      name: clubName(data.match?.home?.team?.name),
+      url: data.match?.home?.team?.url,
+      players: data.home ?? [],
+    },
+    {
+      name: clubName(data.match?.away?.team?.name),
+      url: data.match?.away?.team?.url,
+      players: data.away ?? [],
+    },
   ].filter((s) => hasGrade(s.players));
   return (
     <BlockFrame {...matchFrame(props, data.match, 'fan-grades')}>
@@ -68,7 +76,9 @@ function GradeRows({
         return (
           <Row key={p.player?.id || i} cols={cols} last={i === players.length - 1}>
             <NumCell dim>{p.shirtNumber ?? ''}</NumCell>
-            <NameCell>{narrow ? playerShort(p.player) : p.player?.name}</NameCell>
+            <NameCell href={p.player?.url}>
+              {narrow ? playerShort(p.player) : p.player?.name}
+            </NameCell>
             {graded ? (
               <Bar frac={gradeToScale(p.grade!) / 100} label={gradeScaleLabel(p.grade!)} />
             ) : (

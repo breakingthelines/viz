@@ -1,5 +1,5 @@
 import type { GameBlockComponentProps } from '../block-props';
-import { BlockFrame, FactRows, Num, clubName } from '../skin/index';
+import { BlockFrame, EntityLink, FactRows, Num, clubName } from '../skin/index';
 import type { PlayerDetailsDataJson } from './data';
 import { baseFrame, shortDate } from './shared';
 
@@ -51,7 +51,12 @@ export function PlayerDetailsBlock(props: GameBlockComponentProps<PlayerDetailsD
     <BlockFrame {...baseFrame(props, 'details')} split annotate={{ target: '[data-num]' }}>
       <FactRows
         rows={[
-          d.team?.name ? (['Club', clubName(d.team.name)] as const) : null,
+          d.team?.name
+            ? ([
+                'Club',
+                <EntityLink href={d.team.url}>{clubName(d.team.name)}</EntityLink>,
+              ] as const)
+            : null,
           d.position ? (['Position', d.position] as const) : null,
           born
             ? ([

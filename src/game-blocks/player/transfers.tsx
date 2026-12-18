@@ -1,6 +1,7 @@
 import type { GameBlockComponentProps } from '../block-props';
 import {
   BlockFrame,
+  EntityLink,
   InFrame,
   LabelCell,
   NameCell,
@@ -36,8 +37,13 @@ export function PlayerTransfersBlock(props: GameBlockComponentProps<PlayerTransf
                 >
                   <LabelCell>{shortDate(m.date, true)}</LabelCell>
                   <NameCell>
-                    {clubFit(m.from?.name, narrow, 13) || '–'} to{' '}
-                    {clubFit(m.to?.name, narrow, 13) || '–'}
+                    <EntityLink href={m.from?.url}>
+                      {clubFit(m.from?.name, narrow, 13) || '–'}
+                    </EntityLink>{' '}
+                    to{' '}
+                    <EntityLink href={m.to?.url}>
+                      {clubFit(m.to?.name, narrow, 13) || '–'}
+                    </EntityLink>
                   </NameCell>
                   {m.fee ? (
                     <NumCell>{m.fee.replace(/^€\s+/, '€')}</NumCell>

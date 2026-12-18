@@ -1,4 +1,5 @@
 import type { GameBlockMatchEventJson, GameBlockMatchEventKindJson } from '../match/types';
+import { EntityLink } from '../skin/index';
 import { playerShort } from '../skin/names';
 import { refName, type GameBlockMatchJson } from './team-league-match-common';
 import { BlockGrid } from './team-league-match-ui';
@@ -28,6 +29,27 @@ export function eventWho(e: GameBlockMatchEventJson): string {
   if (!other) return who;
   if (e.kind === 'KIND_SUBSTITUTION') return `${who} for ${other}`;
   if (GOALS.has(e.kind)) return `${who}, assist ${other}`;
+  return who;
+}
+
+/** `eventWho` with each player's name opening his page. */
+function EventWho({ e }: { e: GameBlockMatchEventJson }) {
+  const who = <EntityLink href={e.player?.url}>{playerShort(e.player)}</EntityLink>;
+  const otherName = playerShort(e.relatedPlayer);
+  if (!otherName) return who;
+  const other = <EntityLink href={e.relatedPlayer?.url}>{otherName}</EntityLink>;
+  if (e.kind === 'KIND_SUBSTITUTION')
+    return (
+      <>
+        {who} for {other}
+      </>
+    );
+  if (GOALS.has(e.kind))
+    return (
+      <>
+        {who}, assist {other}
+      </>
+    );
   return who;
 }
 
@@ -62,12 +84,14 @@ export function TimelineRows({
           cells: [
             `${e.minute ?? ''}'`,
             e.detail && !goal ? `${what}, ${e.detail.toLowerCase()}` : what,
-            eventWho(e),
-            e.side === 'GAME_BLOCK_SIDE_HOME'
-              ? home
-              : e.side === 'GAME_BLOCK_SIDE_AWAY'
-                ? away
-                : '',
+            <EventWho e={e} />,
+            e.side === 'GAME_BLOCK_SIDE_HOME' ? (
+              <EntityLink href={match?.home?.team?.url}>{home}</EntityLink>
+            ) : e.side === 'GAME_BLOCK_SIDE_AWAY' ? (
+              <EntityLink href={match?.away?.team?.url}>{away}</EntityLink>
+            ) : (
+              ''
+            ),
           ],
         };
       })}

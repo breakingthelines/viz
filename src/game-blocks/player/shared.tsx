@@ -31,6 +31,7 @@ export function baseFrame(
   | 'look'
   | 'title'
   | 'titleSlot'
+  | 'titleHref'
   | 'context'
   | 'subheading'
   | 'media'
@@ -43,6 +44,7 @@ export function baseFrame(
     look: config.look ?? 'editorial',
     title: config.title || subject.name,
     titleSlot,
+    titleHref: config.titleOrigin === 'default' ? subject.url : undefined,
     context: playerContext(config),
     subheading: config.subheading,
     media: media ?? {

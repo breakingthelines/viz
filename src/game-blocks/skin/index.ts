@@ -16,6 +16,7 @@ export {
   BlockFigure,
   BlockRows,
   BlockScale,
+  EntityLink,
   GatedValue,
   LockedRule,
   TABULAR,

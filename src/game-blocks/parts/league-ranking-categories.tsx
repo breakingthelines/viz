@@ -1,5 +1,12 @@
 import type { CSSProperties } from 'react';
-import { GatedValue, TABULAR, useBlockLayout, useBlockSkin, useBodyFont } from '../skin/index';
+import {
+  EntityLink,
+  GatedValue,
+  TABULAR,
+  useBlockLayout,
+  useBlockSkin,
+  useBodyFont,
+} from '../skin/index';
 import type { LeaguePlayerRankingsCategoryJson } from '../league/types';
 import { refName } from './team-league-match-common';
 
@@ -78,7 +85,11 @@ function CategoryBoard({ category }: { category: LeaguePlayerRankingsCategoryJso
               whiteSpace: 'nowrap',
             }}
           >
-            {r.nameCell ? <GatedValue cell={r.nameCell} width={96} /> : refName(r.player)}
+            {r.nameCell ? (
+              <GatedValue cell={r.nameCell} width={96} />
+            ) : (
+              <EntityLink href={r.player?.url}>{refName(r.player)}</EntityLink>
+            )}
           </span>
           <span
             style={{
@@ -88,7 +99,11 @@ function CategoryBoard({ category }: { category: LeaguePlayerRankingsCategoryJso
               whiteSpace: 'nowrap',
             }}
           >
-            {r.teamCell ? <GatedValue cell={r.teamCell} width={56} /> : refName(r.team, true)}
+            {r.teamCell ? (
+              <GatedValue cell={r.teamCell} width={56} />
+            ) : (
+              <EntityLink href={r.team?.url}>{refName(r.team, true)}</EntityLink>
+            )}
           </span>
           <span
             style={{

@@ -133,6 +133,7 @@ function TieSide({
     >
       <CrestCell src={teamCrestSrc(team)} />
       <NameCell
+        href={team?.url}
         style={{
           fontWeight: won ? 700 : 400,
           color: lost ? 'var(--btl-block-ink-3)' : undefined,

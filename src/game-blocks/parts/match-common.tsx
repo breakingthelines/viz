@@ -1,5 +1,13 @@
 import type { GameBlockComponentProps } from '../block-props';
-import { clubFit, teamCrestSrc, type BlockFrameProps, type BlockHero } from '../skin/index';
+import {
+  EntityLink,
+  clubFit,
+  clubName,
+  teamCrestSrc,
+  useBlockLayout,
+  type BlockFrameProps,
+  type BlockHero,
+} from '../skin/index';
 import {
   kickoffParts,
   matchLine,
@@ -32,6 +40,19 @@ export function matchHero(match: GameBlockMatchJson | undefined): BlockHero | un
   return ko ? { figure: ko.time, label: 'kick-off' } : undefined;
 }
 
+/** "Home v Away" with each team opening its page: the club form drops on a narrow block. */
+function MatchTitle({ match }: { match: GameBlockMatchJson }) {
+  const { narrow } = useBlockLayout();
+  const name = (n: string | undefined) => (narrow ? clubFit(n, true) : clubName(n));
+  return (
+    <>
+      <EntityLink href={match.home?.team?.url}>{name(match.home?.team?.name)}</EntityLink>
+      {' v '}
+      <EntityLink href={match.away?.team?.url}>{name(match.away?.team?.name)}</EntityLink>
+    </>
+  );
+}
+
 /** Frame props for a match block: both crests as the title art, "Home v Away" as the title. */
 export function matchFrame(
   props: GameBlockComponentProps<unknown>,
@@ -56,5 +77,9 @@ export function matchFrame(
     !authored && match?.home?.team?.name && match?.away?.team?.name
       ? `${fit(match.home.team.name)} v ${fit(match.away.team.name)}`
       : undefined;
-  return { ...base, title, titleNarrow };
+  const linked = !!(match?.home?.team?.url || match?.away?.team?.url);
+  const titleSlot =
+    base.titleSlot ??
+    (!authored && titleNarrow && match && linked ? <MatchTitle match={match} /> : undefined);
+  return { ...base, title, titleNarrow, titleSlot };
 }

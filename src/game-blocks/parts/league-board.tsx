@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Bar,
+  EntityLink,
   GatedValue,
   LabelCell,
   NameCell,
@@ -51,7 +52,7 @@ function BoardLine({
   const v = useRowValue(row);
   return (
     <Row cols={cols} last={last} data-board-row="">
-      <NameCell>
+      <NameCell href={row.nameCell ? undefined : row.player?.url}>
         <CellOr cell={row.nameCell} width={96}>
           {row.player?.name}
         </CellOr>
@@ -59,7 +60,9 @@ function BoardLine({
       {narrow ? null : (
         <LabelCell small>
           <CellOr cell={row.teamCell} width={56}>
-            {row.team?.shortName || clubShort(row.team?.name)}
+            <EntityLink href={row.team?.url}>
+              {row.team?.shortName || clubShort(row.team?.name)}
+            </EntityLink>
           </CellOr>
         </LabelCell>
       )}

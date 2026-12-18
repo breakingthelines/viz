@@ -79,7 +79,7 @@ function Standings({
           >
             <NumCell dim>{r.rank ?? i + 1}</NumCell>
             <CrestCell src={teamCrestSrc(r.team)} />
-            <NameCell style={subject ? { fontWeight: 700 } : undefined}>
+            <NameCell href={r.team?.url} style={subject ? { fontWeight: 700 } : undefined}>
               {clubFit(r.team?.name, narrow, 15)}
             </NameCell>
             <NumCell dim>{r.played ?? 0}</NumCell>

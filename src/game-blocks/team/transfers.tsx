@@ -84,7 +84,7 @@ function MoveRows({ moves, dir }: { moves: GameBlockTransferJson[]; dir: 'in' | 
             last={i === moves.length - 1}
           >
             <LabelCell>{dayMonth(m.date)}</LabelCell>
-            <NameCell>{m.player?.name}</NameCell>
+            <NameCell href={m.player?.url}>{m.player?.name}</NameCell>
             <LabelCell small>
               {[clubFit(other?.name, narrow, 14), moveNote(m)].filter(Boolean).join(', ')}
             </LabelCell>
