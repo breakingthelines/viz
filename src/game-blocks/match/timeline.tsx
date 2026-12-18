@@ -315,7 +315,7 @@ function MiniStrip({
       r,
       x: stripX(r, reach, width, x0, gap),
     })),
-    all
+    !!all
   );
   const levels = { home: 0, away: 0 };
   for (const m of placed) levels[m.r.side] = Math.max(levels[m.r.side], m.level);
