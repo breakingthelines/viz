@@ -921,7 +921,7 @@ function ScaleView({
               const lines = (p.faceLabels!(m) ?? []).filter(Boolean);
               if (lines.length === 0) return [];
               const looped = !!p.loops?.some((l) => l.id === m.id);
-              return [{ id: m.id, x: f.x, y: f.y, r: f.size / 2, looped, lines }];
+              return [{ id: m.id, x: f.x, y: f.y, r: f.size / 2, looped, lines, href: m.url }];
             })}
           />
         ) : null}
@@ -984,6 +984,8 @@ interface FaceLabelItem {
   /** A crayon loop is round the face: the label clears it too. */
   looped: boolean;
   lines: readonly string[];
+  /** His page: the name links there when set. */
+  href?: string;
 }
 
 /**
@@ -1078,7 +1080,7 @@ function FaceLabels({
     <span
       ref={layer}
       data-slot={`${slot}-face-labels`}
-      aria-hidden="true"
+      aria-hidden={labels.some((l) => l.href) ? undefined : 'true'}
       style={{
         position: 'absolute',
         inset: 0,
@@ -1137,9 +1139,26 @@ function FaceLabels({
               ...at,
             }}
           >
-            <span style={{ ...HALO_STYLE, fontSize: 13, fontWeight: 600, color: ORBIT_WHITE }}>
-              {l.lines[0]}
-            </span>
+            {l.href ? (
+              <a
+                href={l.href}
+                data-slot={`${slot}-face-label-link`}
+                style={{
+                  ...HALO_STYLE,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: ORBIT_WHITE,
+                  textDecoration: 'none',
+                  pointerEvents: 'auto',
+                }}
+              >
+                {l.lines[0]}
+              </a>
+            ) : (
+              <span style={{ ...HALO_STYLE, fontSize: 13, fontWeight: 600, color: ORBIT_WHITE }}>
+                {l.lines[0]}
+              </span>
+            )}
             {l.lines.slice(1).map((line) => (
               <span key={line} style={{ ...HALO_STYLE, fontSize: 12, color: LABEL }}>
                 {line}

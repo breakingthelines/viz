@@ -64,7 +64,7 @@ export function toOrbitData(o: GameBlockOrbitJson): OrbitData {
       id: anchor.id ?? '',
       name: anchor.name ?? '',
       ...(anchor.shortName ? { shortName: anchor.shortName } : {}),
-      url: anchor.url || undefined,
+      url: anchor.url || playerPagePath({ id: anchor.id ?? '', name: anchor.name ?? '' }),
       imageUrl: anchor.imageUrl || undefined,
     },
     plural: o.poolPhrase || 'players',
@@ -78,7 +78,7 @@ export function toOrbitData(o: GameBlockOrbitJson): OrbitData {
         name: m.player!.name ?? '',
         ...(m.player!.shortName ? { shortName: m.player!.shortName } : {}),
         club: m.team?.name || undefined,
-        url: m.player!.url || undefined,
+        url: m.player!.url || playerPagePath({ id: m.player!.id!, name: m.player!.name ?? '' }),
         imageUrl: m.player!.imageUrl || undefined,
         rank: m.rank ?? 0,
         ...(m.outsidePool ? { outsidePool: true } : {}),
@@ -249,7 +249,7 @@ export function orbitVerdict(verdict: string | undefined): string {
   return /profiles$/i.test(v) ? v : `${v} profiles`;
 }
 
-function Verdict({ text }: { text: string }) {
+function Verdict({ text, href }: { text: string; href?: string }) {
   const skin = useBlockSkin();
   const { density } = useBlockLayout();
   return (
@@ -265,7 +265,7 @@ function Verdict({ text }: { text: string }) {
         color: 'var(--btl-block-ink-1)',
       }}
     >
-      {text}
+      <CompareLink href={href}>{text}</CompareLink>
     </p>
   );
 }
@@ -352,7 +352,36 @@ export function pairHeadline(data: PlayerSimilarityOrbitDataJson): string {
   return orbitVerdict(data.verdict);
 }
 
-function PairPct({ text }: { text: string }) {
+/**
+ * The pair's Compare page path (`/game/football/compare/<a>-vs-<b>/<slug>`),
+ * from the two orbits' anchors; undefined for a single orbit or a non-player.
+ */
+export function pairComparePath(data: PlayerSimilarityOrbitDataJson): string | undefined {
+  const [a, b] = (data.orbits ?? []).map((o) => o.anchor);
+  if (!a?.id || !b?.id) return undefined;
+  return playerComparePath(
+    { id: a.id, name: a.name ?? '', url: a.url || undefined },
+    { id: b.id, name: b.name ?? '', url: b.url || undefined }
+  );
+}
+
+/** Wraps text in the Compare link: plain, same ink, underlined on hover only by the browser default of a link. */
+function CompareLink({ href, children }: { href?: string; children: ReactNode }) {
+  const { density } = useBlockLayout();
+  // A picker tile is itself a button, and a saved image has no links.
+  if (!href || density === 'tile') return <>{children}</>;
+  return (
+    <a
+      href={href}
+      data-slot="orbit-block-compare-link"
+      style={{ color: 'inherit', textDecoration: 'none' }}
+    >
+      {children}
+    </a>
+  );
+}
+
+function PairPct({ text, href }: { text: string; href?: string }) {
   const skin = useBlockSkin();
   const { density } = useBlockLayout();
   return (
@@ -369,7 +398,7 @@ function PairPct({ text }: { text: string }) {
         color: 'var(--btl-block-ink-1)',
       }}
     >
-      {text}
+      <CompareLink href={href}>{text}</CompareLink>
     </p>
   );
 }
@@ -377,10 +406,35 @@ function PairPct({ text }: { text: string }) {
 function PairText({ data }: { data: PlayerSimilarityOrbitDataJson }) {
   const headline = pairHeadline(data);
   const pct = showsSimilarityPct(data.modelVersion);
+  const href = pairComparePath(data);
+  const font = useBodyFont();
+  const { density } = useBlockLayout();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {headline ? pct ? <PairPct text={headline} /> : <Verdict text={headline} /> : null}
+      {headline ? (
+        pct ? (
+          <PairPct text={headline} href={href} />
+        ) : (
+          <Verdict text={headline} href={href} />
+        )
+      ) : null}
       <PairRows roles={roleRows(data)} areas={areaRows(data)} />
+      {href && density !== 'tile' ? (
+        <a
+          href={href}
+          data-slot="orbit-block-compare-page"
+          style={{
+            fontFamily: font,
+            fontSize: 13,
+            fontWeight: 600,
+            color: 'var(--btl-block-ink-1)',
+            textDecoration: 'underline',
+            alignSelf: 'flex-start',
+          }}
+        >
+          Compare
+        </a>
+      ) : null}
     </div>
   );
 }
@@ -390,6 +444,7 @@ function ClosestList({ orbit }: { orbit: OrbitData }) {
   const skin = useBlockSkin();
   const { look } = useBlockLayout();
   const value = look === 'editorial' ? skin.fontSerif : skin.fontSans;
+  const { density } = useBlockLayout();
   const top = orbit.members.filter((m) => !m.outsidePool).slice(0, 3);
   if (top.length === 0) return null;
   return (
@@ -405,7 +460,17 @@ function ClosestList({ orbit }: { orbit: OrbitData }) {
                 color: 'var(--btl-block-ink-1)',
               }}
             >
-              {m.name}
+              {m.url && density !== 'tile' ? (
+                <a
+                  href={m.url}
+                  data-slot="orbit-block-closest-link"
+                  style={{ color: 'inherit', textDecoration: 'none' }}
+                >
+                  {m.name}
+                </a>
+              ) : (
+                m.name
+              )}
               {m.similarity !== undefined ? (
                 <span
                   data-slot="orbit-block-member-pct"
@@ -522,7 +587,16 @@ function OrbitVisual({ orbits, interactive }: { orbits: OrbitData[]; interactive
 /** The visual, still in a picker tile and while Save image captures it. */
 function OrbitBody({ orbits }: { orbits: OrbitData[] }) {
   const { density, capturing } = useBlockLayout();
-  return <OrbitVisual orbits={orbits} interactive={density !== 'tile' && !capturing} />;
+  // A picker tile is itself a button: no links inside it.
+  const shown =
+    density === 'tile'
+      ? orbits.map((o) => ({
+          ...o,
+          anchor: { ...o.anchor, url: undefined },
+          members: o.members.map((m) => ({ ...m, url: undefined })),
+        }))
+      : orbits;
+  return <OrbitVisual orbits={shown} interactive={density !== 'tile' && !capturing} />;
 }
 
 export function PlayerSimilarityOrbitBlock(
@@ -537,6 +611,11 @@ export function PlayerSimilarityOrbitBlock(
     <ClosestList orbit={orbits[0]} />
   ) : null;
   const frame = baseFrame(props, pair ? 'orbit-pair' : 'orbit');
+  // A pair's title opens its Compare page (not in the editor, whose title is a field).
+  const compareHref = pair ? pairComparePath(data) : undefined;
+  if (compareHref && !frame.titleSlot) {
+    frame.titleSlot = <CompareLink href={compareHref}>{frame.title}</CompareLink>;
+  }
   // No scope line: the orbit is its own key.
   return (
     <BlockFrame {...frame} context="" aside={aside}>
