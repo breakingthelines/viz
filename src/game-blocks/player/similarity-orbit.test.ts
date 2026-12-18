@@ -285,7 +285,9 @@ describe('pair links to the Compare page', () => {
 describe('names link to player pages', () => {
   it('links the face labels and the closest list on a single sim-3 orbit', () => {
     const html = render(sim3(SINGLE));
-    expect(html).toMatch(/data-slot="[^"]*-face-label-link"[^>]*>|href="\/game\/football\/player\/[a-z0-9]+\/[^"]+"[^>]*data-slot="[^"]*-face-label-link"/);
+    expect(html).toMatch(
+      /data-slot="[^"]*-face-label-link"[^>]*>|href="\/game\/football\/player\/[a-z0-9]+\/[^"]+"[^>]*data-slot="[^"]*-face-label-link"/
+    );
     expect(html).toContain('data-slot="orbit-block-closest-link"');
   });
   it('gives every orbit member a player page', () => {

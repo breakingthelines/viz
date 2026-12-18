@@ -78,9 +78,7 @@ export function toOrbitData(o: GameBlockOrbitJson): OrbitData {
         name: m.player!.name ?? '',
         ...(m.player!.shortName ? { shortName: m.player!.shortName } : {}),
         club: m.team?.name || undefined,
-        url:
-          m.player!.url ||
-          playerPagePath({ id: m.player!.id!, name: m.player!.name ?? '' }),
+        url: m.player!.url || playerPagePath({ id: m.player!.id!, name: m.player!.name ?? '' }),
         imageUrl: m.player!.imageUrl || undefined,
         rank: m.rank ?? 0,
         ...(m.outsidePool ? { outsidePool: true } : {}),
