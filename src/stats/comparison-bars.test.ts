@@ -1,5 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { groupRows, type ComparisonBarsRow } from './comparison-bars';
+import { ComparisonBars, groupRows, type ComparisonBarsRow } from './comparison-bars';
 
 function row(
   partial: Partial<ComparisonBarsRow> & { key: string; group: string }
@@ -33,5 +35,24 @@ describe('groupRows', () => {
 
   it('returns an empty list for no rows', () => {
     expect(groupRows([])).toEqual([]);
+  });
+});
+
+describe('ComparisonBars names', () => {
+  const props = {
+    left: { name: 'Palmer' },
+    right: { name: 'Rogers' },
+    rows: [row({ key: 'npg', group: 'Shooting' })],
+  };
+  it('draws the two names above the bars by default', () => {
+    const html = renderToStaticMarkup(createElement(ComparisonBars, props));
+    expect(html).toContain('Palmer');
+    expect(html).toContain('Rogers');
+  });
+  it('leaves them out with names={false}', () => {
+    const html = renderToStaticMarkup(createElement(ComparisonBars, { ...props, names: false }));
+    expect(html).not.toContain('Palmer');
+    expect(html).not.toContain('Rogers');
+    expect(html).toContain('Shooting');
   });
 });

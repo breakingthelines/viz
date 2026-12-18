@@ -49,6 +49,11 @@ export interface ComparisonBarsProps {
    * values and the bars alone. Defaults to `true`.
    */
   ordinals?: boolean;
+  /**
+   * The two names above the bars. `false` leaves them out, for a page whose own
+   * header already names both players in their colours. Defaults to `true`.
+   */
+  names?: boolean;
 }
 
 const MUTED = '#a29e9e';
@@ -185,7 +190,13 @@ function SideBar({ percentile, side, fillFrom }: SideBarProps) {
   );
 }
 
-export function ComparisonBars({ left, right, rows, ordinals = true }: ComparisonBarsProps) {
+export function ComparisonBars({
+  left,
+  right,
+  rows,
+  ordinals = true,
+  names = true,
+}: ComparisonBarsProps) {
   const groups = useMemo(() => groupRows(rows), [rows]);
   const scopeClass = `btl-cb-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
@@ -221,19 +232,21 @@ export function ComparisonBars({ left, right, rows, ordinals = true }: Compariso
           }
         }
       `}</style>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
-          gap: 16,
-          padding: '0 0 10px',
-          fontSize: 14,
-          fontWeight: 700,
-        }}
-      >
-        <span style={{ color: '#ff3b3b' }}>{nameWithSeason(left)}</span>
-        <span style={{ color: '#ffffff', textAlign: 'right' }}>{nameWithSeason(right)}</span>
-      </div>
+      {names ? (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+            gap: 16,
+            padding: '0 0 10px',
+            fontSize: 14,
+            fontWeight: 700,
+          }}
+        >
+          <span style={{ color: '#ff3b3b' }}>{nameWithSeason(left)}</span>
+          <span style={{ color: '#ffffff', textAlign: 'right' }}>{nameWithSeason(right)}</span>
+        </div>
+      ) : null}
       {groups.map(({ group, rows: groupRowsForGroup }) => (
         <div key={group}>
           <div
