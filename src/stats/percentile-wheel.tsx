@@ -1,9 +1,12 @@
 import {
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   useCallback,
+  useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,6 +20,7 @@ import {
   OUTER_RADIUS,
   WHEEL_CX,
   WHEEL_CY,
+  WHEEL_LABELS,
   WIDE_LABELS,
   type LabelRing,
   type WheelLabelStyle,
@@ -24,6 +28,7 @@ import {
   layoutLabels,
   layoutTips,
   layoutWheel,
+  polar,
   radiusFor,
   viewBoxFor,
   wedgePath,
@@ -55,6 +60,10 @@ export type { MetricState, StatMetric } from './stat-metric';
 
 export interface PercentileWheelComparison {
   name: string;
+  /** The short name the filled style's callout shows ("Rogers"). Defaults to `name`. */
+  label?: string;
+  /** Where the callout's name for this player links to. */
+  href?: string;
   /** Keyed by `StatMetric.key`. */
   percentiles: Record<string, number | null>;
 }
@@ -75,6 +84,17 @@ export interface PercentileWheelProps {
    * active.
    */
   focusKeys?: string[] | null;
+  /**
+   * How a comparison draws. `outline` (default) is an outline wedge per
+   * metric over the subject's ramped wedges, with the percentile numbers.
+   * `filled` is one filled, stepped shape per player (the subject's in BTL
+   * red at about 0.45 opacity over the comparison's in off-white at about
+   * 0.25, both with a crisp edge), no numbers, and a callout on hover, tap or
+   * keyboard focus of a metric with each player's percentile.
+   */
+  comparisonStyle?: 'outline' | 'filled';
+  /** The subject's name for the filled style's callout ("Palmer"), and where it links to. */
+  subject?: { label: string; href?: string };
   /** Called with the metric `key` on hover, tap or keyboard focus, and with `null` when it ends. */
   onFocus?: (key: string | null) => void;
   /**
@@ -156,6 +176,11 @@ const WHITE = '#ffffff';
 const LIGHT = '#d9d6d6';
 const MUTED = '#a29e9e';
 const MARK_RED = '#E20613';
+/** The filled style's colours: the subject in BTL red, the comparison in off-white. */
+const FILL_SUBJECT = '#eb0000';
+const FILL_COMPARISON = '#f5f3f3';
+const FILL_SUBJECT_OPACITY = 0.45;
+const FILL_COMPARISON_OPACITY = 0.25;
 /** From this percentile a white-toned wedge is light enough to need dark numbers. */
 const LIGHT_WEDGE = 45;
 const TRACK = 'rgba(255,255,255,0.035)';
@@ -190,8 +215,19 @@ const CSS = `
 .btl-pw.btl-pw-focus .btl-pw-lab:not(.btl-pw-on){opacity:.5}
 .btl-pw .btl-pw-lab.btl-pw-on{fill:#fff;font-weight:600}
 .btl-pw .btl-pw-hit{cursor:pointer}
+.btl-pw .btl-pw-fill{stroke-width:1.75;stroke-linejoin:round;pointer-events:none;transition:d .45s cubic-bezier(.2,.8,.2,1)}
+.btl-pw .btl-pw-band{fill:rgba(255,255,255,.09);pointer-events:none}
+.btl-pw.btl-pw-filled .btl-pw-lab.btl-pw-on{font-weight:700}
+.btl-pw .btl-pw-callout{position:absolute;z-index:5;box-sizing:border-box;min-width:150px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:6px;background:#1f1f1f;box-shadow:0 6px 20px rgba(0,0,0,.5);font:400 13px/1.4 Inter,sans-serif;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+.btl-pw .btl-pw-callout-name{margin-bottom:6px;font-weight:600}
+.btl-pw .btl-pw-callout-row{font-weight:600}
+.btl-pw .btl-pw-callout-row+.btl-pw-callout-row{margin-top:2px}
+.btl-pw .btl-pw-callout a{color:inherit;text-decoration:none}
+.btl-pw .btl-pw-callout a:hover,.btl-pw .btl-pw-callout a:focus-visible{color:#ff4a4a}
+.btl-pw .btl-pw-callout a:focus-visible{outline:1px solid rgba(255,255,255,.6);outline-offset:2px;border-radius:2px}
 .btl-pw.btl-pw-auto .btl-pw-n{display:none}
 @media (max-width:760px){
+.btl-pw.btl-pw-auto .btl-pw-fill{stroke-width:2}
 .btl-pw.btl-pw-auto .btl-pw-w{display:none}
 .btl-pw.btl-pw-auto .btl-pw-n{display:inline}
 }
@@ -200,7 +236,7 @@ const CSS = `
 .btl-pw:focus-visible{outline:2px solid rgba(255,255,255,0.55);outline-offset:3px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){
 .btl-pw .btl-pw-slc,.btl-pw .btl-pw-tip{animation:none!important}
-.btl-pw .btl-pw-slc.btl-pw-solo,.btl-pw .btl-pw-ovl,.btl-pw .btl-pw-dm,.btl-pw .btl-pw-lab{transition:none}
+.btl-pw .btl-pw-slc.btl-pw-solo,.btl-pw .btl-pw-ovl,.btl-pw .btl-pw-fill,.btl-pw .btl-pw-dm,.btl-pw .btl-pw-lab{transition:none}
 }
 `;
 
@@ -216,11 +252,71 @@ const SR_ONLY = {
   border: 0,
 } as const;
 
-function ordinal(n: number): string {
+export function ordinal(n: number): string {
   const r100 = n % 100;
   const suffix =
     r100 >= 10 && r100 <= 20 ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as const)[n % 10] ?? 'th');
   return `${n}${suffix}`;
+}
+
+/** Whether an event's related target is a node inside `el` (it can be null, or not a node at all). */
+function within(el: Element | null, target: EventTarget | null): boolean {
+  return !!el && target instanceof Node && el.contains(target);
+}
+
+/** "41st percentile". */
+export function percentileText(percentile: number): string {
+  return `${ordinal(Math.round(percentile))} percentile`;
+}
+
+/** "Palmer, 41st percentile": one line of the filled style's callout. */
+export function percentileLine(name: string, percentile: number): string {
+  return `${name}, ${percentileText(percentile)}`;
+}
+
+/** Where the callout goes: beside its anchor, inside a box of `box`, `edge` from its sides. */
+export function placeCallout(
+  anchor: { x: number; y: number },
+  size: { w: number; h: number },
+  box: { w: number; h: number },
+  edge = 4,
+  gap = 4
+): { left: number; top: number } {
+  let left = anchor.x + gap;
+  if (left + size.w > box.w - edge) left = anchor.x - size.w - gap;
+  let top = anchor.y + gap;
+  if (top + size.h > box.h - edge) top = anchor.y - size.h - gap;
+  const clamp = (v: number, hi: number) => Math.max(edge, Math.min(hi, v));
+  return {
+    left: clamp(left, box.w - size.w - edge),
+    top: clamp(top, box.h - size.h - edge),
+  };
+}
+
+/**
+ * The stepped outline of one player's percentiles: each metric's arc at its
+ * radius, a radial step between neighbours, and the gaps between slices
+ * crossed at the next metric's radius, so family gaps and slice groups stay
+ * where the wedges put them. Missing values sit on the floor.
+ */
+export function steppedShape(slices: WheelSlice[], radii: number[]): string {
+  const n = slices.length;
+  if (n === 0) return '';
+  const f = (v: number) => v.toFixed(1);
+  const at = (r: number, a: number) => {
+    const [x, y] = polar(r, a);
+    return `${f(x)},${f(y)}`;
+  };
+  const arc = (r: number, a: number) => `A${f(r)},${f(r)} 0 0 1 ${at(r, a)}`;
+  let d = `M${at(radii[0], slices[0].a0)}`;
+  for (let i = 0; i < n; i++) {
+    const s = slices[i];
+    const next = slices[(i + 1) % n];
+    const r = radii[i];
+    const rn = radii[(i + 1) % n];
+    d += `${arc(r, s.a1)}L${at(rn, s.a1)}${arc(rn, i === n - 1 ? next.a0 + 360 : next.a0)}`;
+  }
+  return `${d}Z`;
 }
 
 function hasValue(m: StatMetric): m is StatMetric & { percentile: number } {
@@ -280,7 +376,10 @@ function layer(
     id,
     ring: layoutLabels(slices, style),
     tipSize,
-    tips: layoutTips(slices, tipSize).map((t) => ({ ...t, index: index.get(t.key) ?? 0 })),
+    tips: layoutTips(slices, tipSize).map((t) => ({
+      ...t,
+      index: index.get(t.key) ?? 0,
+    })),
   };
 }
 
@@ -299,8 +398,11 @@ export function PercentileWheel({
   tipSize = DEFAULT_TIP_SIZE,
   marks = true,
   tone = 'subject',
+  comparisonStyle = 'outline',
+  subject,
 }: PercentileWheelProps) {
   const interactive = variant === 'web';
+  const filled = comparison !== null && comparisonStyle === 'filled';
   const mode = variant === 'social' ? 'long' : labels;
   const slices = useMemo(() => layoutWheel(metrics, groupOrder), [metrics, groupOrder]);
   // The desktop labels, the phone labels, or both for `auto` (CSS picks one).
@@ -315,14 +417,65 @@ export function PercentileWheel({
   const [active, setActive] = useState<string | null>(null);
   const [liveText, setLiveText] = useState('');
   const lastPointer = useRef<string>('mouse');
+  const rootRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const calloutRef = useRef<HTMLDivElement>(null);
+  // Where the filled style's callout is anchored, in pixels inside the wheel.
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
 
   const activate = useCallback(
     (key: string | null) => {
       setActive(key);
+      if (key === null) setAnchor(null);
       onFocus?.(key);
     },
     [onFocus]
   );
+
+  // A pointer or tap: the point it landed on, inside the wheel.
+  const anchorAt = (e: { clientX: number; clientY: number }) => {
+    const box = rootRef.current?.getBoundingClientRect();
+    if (box) setAnchor({ x: e.clientX - box.left, y: e.clientY - box.top });
+  };
+  // Keyboard focus: the middle of the metric's sector.
+  const anchorOn = (s: WheelSlice) => {
+    const svgEl = svgRef.current;
+    const box = rootRef.current?.getBoundingClientRect();
+    if (!svgEl || !box) return;
+    const sr = svgEl.getBoundingClientRect();
+    const vb = svgEl.viewBox.baseVal;
+    if (!vb.width) return;
+    const k = sr.width / vb.width;
+    const [px, py] = polar((INNER_RADIUS + OUTER_RADIUS) / 2, s.am);
+    setAnchor({
+      x: (px - vb.x) * k + sr.left - box.left,
+      y: (py - vb.y) * k + sr.top - box.top,
+    });
+  };
+
+  // The callout sits beside its anchor and stays inside the wheel.
+  useLayoutEffect(() => {
+    const el = calloutRef.current;
+    const root = rootRef.current;
+    if (!el || !root || !anchor) return;
+    const { left, top } = placeCallout(
+      anchor,
+      { w: el.offsetWidth, h: el.offsetHeight },
+      { w: root.clientWidth, h: root.clientHeight }
+    );
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+  }, [anchor, active]);
+
+  // A tap outside the wheel puts the callout away (a phone has no pointer-leave).
+  useEffect(() => {
+    if (!filled || !active) return;
+    const away = (e: Event) => {
+      if (!rootRef.current?.contains(e.target as Node)) activate(null);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [filled, active, activate]);
 
   // Hover, tap or keyboard focus wins over the caller's focus (an archetype
   // pinned in the list); when it ends, the caller's focus shows again.
@@ -360,26 +513,37 @@ export function PercentileWheel({
     e.preventDefault();
     const m = order[next];
     activate(m.key);
+    if (filled) anchorOn(slices[next]);
     setLiveText(describe(m, comparison));
   };
 
   const onHitEnter = (key: string) => (e: PointerEvent<SVGPathElement>) => {
     lastPointer.current = e.pointerType;
-    if (e.pointerType === 'mouse') activate(key);
+    if (e.pointerType === 'mouse') {
+      activate(key);
+      if (filled) anchorAt(e);
+    }
   };
-  const onHitClick = (key: string) => () => {
+  const onHitClick = (key: string) => (e: MouseEvent<SVGPathElement>) => {
     // A second tap on the same wedge clears it; a mouse click keeps it.
     if (lastPointer.current !== 'mouse' && active === key) activate(null);
-    else activate(key);
+    else {
+      activate(key);
+      if (filled) anchorAt(e);
+    }
   };
   const onLeave = (e: PointerEvent<SVGSVGElement>) => {
-    if (e.pointerType === 'mouse' && active) activate(null);
+    if (e.pointerType !== 'mouse' || !active) return;
+    // Into the callout (to follow a name): it stays.
+    if (within(calloutRef.current, e.relatedTarget)) return;
+    activate(null);
   };
 
   const rootClass = [
     'btl-pw',
     `btl-pw-${mode}`,
     onKeys ? 'btl-pw-focus' : '',
+    filled ? 'btl-pw-filled' : '',
     animate && variant === 'web' ? '' : 'btl-pw-static',
   ]
     .filter(Boolean)
@@ -389,6 +553,7 @@ export function PercentileWheel({
 
   const svg = (
     <svg
+      ref={svgRef}
       viewBox={viewBox.map((v) => v.toFixed(1)).join(' ')}
       role={interactive ? undefined : 'img'}
       aria-label={interactive ? undefined : ariaLabel}
@@ -429,7 +594,7 @@ export function PercentileWheel({
             />
           );
         }
-        if (!hasValue(m)) return null;
+        if (filled || !hasValue(m)) return null;
         const p = Math.round(m.percentile);
         return (
           <path
@@ -443,9 +608,55 @@ export function PercentileWheel({
           />
         );
       })}
-      <g data-overlay={comparison ? comparison.name : undefined}>
+      {filled && comparison ? (
+        <g data-overlay={comparison.name} data-style="filled">
+          {active ? (
+            <>
+              {slices
+                .filter((s) => s.metric.key === active)
+                .map((s) => (
+                  <path
+                    key="band"
+                    className="btl-pw-band"
+                    d={wedgePath(INNER_RADIUS, OUTER_RADIUS, s.a0 - 0.5, s.a1 + 0.5)}
+                  />
+                ))}
+            </>
+          ) : null}
+          <path
+            className="btl-pw-fill"
+            data-who="comparison"
+            d={steppedShape(
+              slices,
+              slices.map((s) => {
+                const c = isEvent(s.metric) ? null : cmpPercentile(comparison, s.metric.key);
+                return radiusFor(c ?? 0);
+              })
+            )}
+            fill={FILL_COMPARISON}
+            fillOpacity={FILL_COMPARISON_OPACITY}
+            stroke={FILL_COMPARISON}
+          />
+          <path
+            className="btl-pw-fill"
+            data-who="subject"
+            d={steppedShape(
+              slices,
+              slices.map((s) =>
+                radiusFor(
+                  hasValue(s.metric) && !isEvent(s.metric) ? Math.round(s.metric.percentile) : 0
+                )
+              )
+            )}
+            fill={FILL_SUBJECT}
+            fillOpacity={FILL_SUBJECT_OPACITY}
+            stroke={FILL_SUBJECT}
+          />
+        </g>
+      ) : null}
+      <g data-overlay={comparison && !filled ? comparison.name : undefined}>
         {slices
-          .filter((s) => !isEvent(s.metric))
+          .filter((s) => !filled && !isEvent(s.metric))
           .map((s) => {
             const c = cmpPercentile(comparison, s.metric.key);
             return (
@@ -459,7 +670,9 @@ export function PercentileWheel({
                   s.a0,
                   s.a1
                 )}
-                style={{ stroke: c !== null ? ramp(c, 'comparison') : 'transparent' }}
+                style={{
+                  stroke: c !== null ? ramp(c, 'comparison') : 'transparent',
+                }}
               />
             );
           })}
@@ -479,7 +692,7 @@ export function PercentileWheel({
       ) : null}
       {layers.map((L) => (
         <g key={L.id} className={`btl-pw-${L.id}`}>
-          {(marks ? L.tips : []).map((t) => (
+          {(marks && !filled ? L.tips : []).map((t) => (
             <text
               key={`n-${t.key}`}
               className={`btl-pw-tip btl-pw-dm${on(t.key)}`}
@@ -584,6 +797,7 @@ export function PercentileWheel({
 
   return (
     <div
+      ref={rootRef}
       className={rootClass}
       data-variant={variant}
       data-cmp={comparison ? comparison.name : undefined}
@@ -593,7 +807,9 @@ export function PercentileWheel({
       onKeyDown={interactive ? onKeyDown : undefined}
       onBlur={
         interactive
-          ? () => {
+          ? (e) => {
+              // Focus moving to a name in the callout keeps it open.
+              if (within(e.currentTarget, e.relatedTarget)) return;
               if (active) activate(null);
               setLiveText('');
             }
@@ -610,6 +826,60 @@ export function PercentileWheel({
     >
       <style>{CSS}</style>
       {svg}
+      {filled && comparison && interactive && active && anchor
+        ? (() => {
+            const s = slices.find((x) => x.metric.key === active);
+            if (!s) return null;
+            const m = s.metric;
+            const mine = hasValue(m) && !isEvent(m) ? Math.round(m.percentile) : null;
+            const theirs = isEvent(m) ? null : cmpPercentile(comparison, m.key);
+            const row = (
+              who: { label: string; href?: string },
+              p: number | null,
+              colour: string,
+              slot: string
+            ) => (
+              <div className="btl-pw-callout-row" data-slot={slot} style={{ color: colour }}>
+                {who.href ? <a href={who.href}>{who.label}</a> : who.label}
+                {p === null
+                  ? isEvent(m)
+                    ? ', event data'
+                    : ', no data'
+                  : `, ${percentileText(p)}`}
+              </div>
+            );
+            return (
+              <div
+                ref={calloutRef}
+                className="btl-pw-callout"
+                data-slot="percentile-wheel-callout"
+                style={{ left: anchor.x, top: anchor.y }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType !== 'mouse') return;
+                  if (within(svgRef.current, e.relatedTarget)) return;
+                  activate(null);
+                }}
+              >
+                <div className="btl-pw-callout-name">{WHEEL_LABELS[m.key] ?? m.shortLabel}</div>
+                {row(
+                  { label: subject?.label ?? 'Player', href: subject?.href },
+                  mine,
+                  FILL_SUBJECT,
+                  'callout-subject'
+                )}
+                {row(
+                  {
+                    label: comparison.label ?? comparison.name,
+                    href: comparison.href,
+                  },
+                  theirs,
+                  FILL_COMPARISON,
+                  'callout-comparison'
+                )}
+              </div>
+            );
+          })()
+        : null}
       {interactive && (
         <>
           <ul style={SR_ONLY}>
