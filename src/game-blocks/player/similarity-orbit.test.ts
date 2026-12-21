@@ -178,6 +178,19 @@ describe('sim-3 %', () => {
     expect(plain).not.toContain('-face-label"');
   });
 
+  it('says there is no close match only when the best score is under 50', () => {
+    const low = sim3(SINGLE) as GameBlockJson & {
+      playerSimilarityOrbit: PlayerSimilarityOrbitDataJson;
+    };
+    low.playerSimilarityOrbit.orbits![0]!.members!.forEach((m, i) => (m.similarityPct = 37 - i));
+    const html = render(low, 'tile');
+    expect(html).toContain('data-slot="orbit-block-no-close"');
+    expect(html).toContain('No close match in the data');
+    expect(html).not.toMatch(/alike|as close as/i);
+    expect(render(sim3(SINGLE), 'tile')).not.toContain('orbit-block-no-close');
+    expect(render(SINGLE, 'tile')).not.toContain('orbit-block-no-close');
+  });
+
   it('labels a face with his short name and %', () => {
     expect(orbitPctLabel({ id: 'a', name: 'Antonio Nusa', rank: 1, similarity: 75 })).toEqual([
       'Nusa 75%',

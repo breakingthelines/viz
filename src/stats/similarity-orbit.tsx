@@ -975,6 +975,50 @@ const HALO_STYLE: CSSProperties = {
   WebkitTextStroke: `3px ${LABEL_HALO}`,
 };
 
+const FIRST_LINE: CSSProperties = {
+  display: 'flex',
+  gap: '0.3em',
+  fontSize: 13,
+  fontWeight: 600,
+  color: ORBIT_WHITE,
+};
+
+/** "Dewsbury-Hall 71%": a name too long for the card is cut with an ellipsis, the % never. */
+function FirstLine({ text }: { text: string }) {
+  const m = /^(.*\S)\s+(\d{1,3}%)$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <>
+      <span
+        style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+      >
+        {m[1]}
+      </span>
+      <span style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{m[2]}</span>
+    </>
+  );
+}
+
+/**
+ * The span of x, in px from `field`'s left, a label may use: `lo`..`hi` (the
+ * declared reach), cut to the nearest clipping ancestor and the viewport, with
+ * a small gutter, so a card with less padding than the reach never clips one.
+ */
+function clipBounds(field: HTMLElement, lo: number, hi: number): [number, number] {
+  const GUTTER = 4;
+  const origin = field.getBoundingClientRect().left;
+  let left = 0;
+  let right = document.documentElement.clientWidth;
+  for (let el = field.parentElement; el && el !== document.body; el = el.parentElement) {
+    const o = getComputedStyle(el).overflowX;
+    if (o === 'visible') continue;
+    const r = el.getBoundingClientRect();
+    left = Math.max(left, r.left);
+    right = Math.min(right, r.right);
+  }
+  return [Math.max(lo, left - origin + GUTTER), Math.min(hi, right - origin - GUTTER)];
+}
+
 interface FaceLabelItem {
   id: string;
   /** The face's centre and radius, in orbit units. */
@@ -1021,6 +1065,8 @@ function FaceLabels({
   const layer = useRef<HTMLSpanElement>(null);
   const refs = useRef<(HTMLSpanElement | null)[]>([]);
   const [spots, setSpots] = useState<(FaceLabelSpot | null)[]>([]);
+  // The room a label may use across, in CSS px: the card's inner width.
+  const [room, setRoom] = useState<number | null>(null);
   const key = labels
     .map((l) => `${l.id}:${l.x.toFixed(2)}:${l.y.toFixed(2)}:${l.lines.join('|')}`)
     .join(';');
@@ -1034,19 +1080,27 @@ function FaceLabels({
       const w = field.offsetWidth;
       if (w === 0) return;
       const k = w / size;
+      const [lo, hi] = clipBounds(field, -reachX, w + reachX);
+      setRoom((prev) => (prev !== null && Math.abs(prev - (hi - lo)) < 0.5 ? prev : hi - lo));
       const next = labels.map((l, i) => {
         const el = refs.current[i];
         if (!el) return null;
+        // Measured at its natural width, whatever a past pass narrowed it to.
+        const held = el.style.maxWidth;
+        el.style.maxWidth = 'none';
+        const width = el.offsetWidth;
+        const height = el.offsetHeight;
+        el.style.maxWidth = held;
         return placeFaceLabel({
           x: l.x * k,
           y: l.y * k,
           clear: l.r * k + (l.looped ? 10 : 5),
           cx: cx * k,
           cy: cy * k,
-          width: el.offsetWidth,
-          height: el.offsetHeight,
-          minX: -reachX,
-          maxX: w + reachX,
+          width,
+          height,
+          minX: lo,
+          maxX: hi,
           minY: -overflow.top * k - reachY,
           maxY: w + overflow.bottom * k + reachY,
           // Every face but his own (the one his label sits beside).
@@ -1061,7 +1115,8 @@ function FaceLabels({
           (s, i) =>
             s?.side === next[i]?.side &&
             Math.abs((s?.left ?? 0) - (next[i]?.left ?? 0)) < 0.5 &&
-            Math.abs((s?.top ?? 0) - (next[i]?.top ?? 0)) < 0.5
+            Math.abs((s?.top ?? 0) - (next[i]?.top ?? 0)) < 0.5 &&
+            s?.width === next[i]?.width
         )
           ? prev
           : next
@@ -1135,6 +1190,9 @@ function FaceLabels({
               whiteSpace: 'nowrap',
               lineHeight: 1.2,
               pointerEvents: 'none',
+              // Never wider than the card: the name gives way, the % stays.
+              width: 'max-content',
+              maxWidth: spot?.width ?? room ?? undefined,
               textAlign: side === 'left' ? 'right' : side === 'right' ? 'left' : 'center',
               ...at,
             }}
@@ -1143,20 +1201,29 @@ function FaceLabels({
               <a
                 href={l.href}
                 data-slot={`${slot}-face-label-link`}
+                title={l.lines[0]}
                 style={{
                   ...HALO_STYLE,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: ORBIT_WHITE,
+                  ...FIRST_LINE,
+                  justifyContent:
+                    side === 'right' ? 'flex-start' : side === 'left' ? 'flex-end' : 'center',
                   textDecoration: 'none',
                   pointerEvents: 'auto',
                 }}
               >
-                {l.lines[0]}
+                <FirstLine text={l.lines[0] ?? ''} />
               </a>
             ) : (
-              <span style={{ ...HALO_STYLE, fontSize: 13, fontWeight: 600, color: ORBIT_WHITE }}>
-                {l.lines[0]}
+              <span
+                title={l.lines[0]}
+                style={{
+                  ...HALO_STYLE,
+                  ...FIRST_LINE,
+                  justifyContent:
+                    side === 'right' ? 'flex-start' : side === 'left' ? 'flex-end' : 'center',
+                }}
+              >
+                <FirstLine text={l.lines[0] ?? ''} />
               </span>
             )}
             {l.lines.slice(1).map((line) => (

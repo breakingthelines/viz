@@ -369,6 +369,9 @@ export function placeCard(o: {
 
 /* ── face labels (a share card) ─────────────────────────────────────────── */
 
+/** Narrowest a label is cut to beside its face: a few letters and the %. */
+const MIN_NARROW = 56;
+
 export type FaceLabelSide = 'above' | 'below' | 'left' | 'right';
 
 export interface FaceLabelSpot {
@@ -376,6 +379,8 @@ export interface FaceLabelSpot {
   left: number;
   top: number;
   side: FaceLabelSide;
+  /** Set when the label had to be narrowed to fit beside its face: its width, in px. */
+  width?: number;
 }
 
 /**
@@ -434,8 +439,8 @@ export function placeFaceLabel(o: {
         return { side, left: o.x - o.width / 2, top: o.y + o.clear };
     }
   };
-  const covers = (b: FaceLabelSpot, c: { x: number; y: number; r: number }) => {
-    const nx = Math.max(b.left, Math.min(c.x, b.left + o.width));
+  const covers = (b: FaceLabelSpot, c: { x: number; y: number; r: number }, w = o.width) => {
+    const nx = Math.max(b.left, Math.min(c.x, b.left + w));
     const ny = Math.max(b.top, Math.min(c.y, b.top + o.height));
     return Math.hypot(c.x - nx, c.y - ny) < c.r;
   };
@@ -449,12 +454,34 @@ export function placeFaceLabel(o: {
     const b = box(side);
     if (fits(b)) return b;
   }
-  const first = box(order[0]!);
-  return {
-    side: first.side,
-    left: Math.max(o.minX, Math.min(o.maxX - o.width, first.left)),
-    top: Math.max(o.minY, Math.min(o.maxY - o.height, first.top)),
+  // No side fits whole: slide each inside the bounds and keep the first that
+  // then clears every face, its own included.
+  const clamp = (b: FaceLabelSpot): FaceLabelSpot => ({
+    side: b.side,
+    left: Math.max(o.minX, Math.min(o.maxX - o.width, b.left)),
+    top: Math.max(o.minY, Math.min(o.maxY - o.height, b.top)),
+  });
+  // Too wide for either side of its face: the first side with room for at
+  // least `MIN_NARROW` px takes the label cut to what is left.
+  const narrow = (side: FaceLabelSide): FaceLabelSpot | null => {
+    if (side !== 'left' && side !== 'right') return null;
+    const room = side === 'left' ? o.x - o.clear - o.minX : o.maxX - (o.x + o.clear);
+    if (room < MIN_NARROW || room >= o.width) return null;
+    const left = side === 'left' ? o.x - o.clear - room : o.x + o.clear;
+    const b: FaceLabelSpot = { side, left, top: o.y - o.height / 2, width: room };
+    return (o.avoid ?? []).some((c) => covers(b, c, room)) ? null : b;
   };
+  const own = { x: o.x, y: o.y, r: o.clear - 1 };
+  const circles = [own, ...(o.avoid ?? [])];
+  for (const side of order) {
+    const b = clamp(box(side));
+    if (!circles.some((c) => covers(b, c))) return b;
+  }
+  for (const side of order) {
+    const b = narrow(side);
+    if (b) return b;
+  }
+  return clamp(box(order[0]!));
 }
 
 /* ── geometry ───────────────────────────────────────────────────────────── */
