@@ -255,7 +255,7 @@ export const LinkedLabelsAreAccessible: Story = {
   args: { matches: buildMatches(3) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const svg = canvasElement.querySelector('svg[aria-label="Match ratings"]');
+    const svg = canvasElement.querySelector('svg[aria-label="Game ratings"]');
     expect(svg?.getAttribute('role')).toBe('img');
     const links = canvas.getAllByRole('link');
     expect(links.length, 'one link per match, the bar link is hidden').toBe(3);
@@ -386,7 +386,7 @@ export const UnlinkedBarsStayPresentational: Story = {
     matches: buildMatches(3).map((m) => ({ ...m, opponent: { label: m.opponent.label } })),
   },
   play: async ({ canvasElement }) => {
-    const svg = canvasElement.querySelector('svg[aria-label="Match ratings"]');
+    const svg = canvasElement.querySelector('svg[aria-label="Game ratings"]');
     expect(svg?.getAttribute('role')).toBe('img');
   },
 };

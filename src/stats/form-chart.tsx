@@ -447,7 +447,7 @@ export function FormChart({
           // accessible name live on its label under the chart, so a keyboard
           // or screen reader user meets one link per match, not two.
           role="img"
-          aria-label="Match ratings"
+          aria-label="Game ratings"
           className="block w-full"
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
