@@ -58,7 +58,7 @@ export function ramp(p: number | null, target: 'subject' | 'comparison'): string
 }
 
 /**
- * Maps a match rating (roughly 0-10) to the subject ramp colour (mock:
+ * Maps a game rating (roughly 0-10) to the subject ramp colour (mock:
  * `rating_colour`, `scratchpad/prof/page2.py:46`): clamps `(r - 6) / 2` to
  * `0..1` and scales it to `0..90` before ramping, so a rating of 6 or below
  * sits at the base grey and 8 or above reaches full BTL red.
@@ -93,7 +93,7 @@ export function ratingBandInk(_rating: number | null | undefined): string {
 }
 
 /**
- * A provider match rating as printed: two decimals, 5.96 to "5.96", 8.2 to
+ * A game rating as printed: two decimals, 5.96 to "5.96", 8.2 to
  * "8.20". The band follows the raw value, so what prints never contradicts
  * the colour. Not for fan grades (BTL's own 1 to 10), which are a different
  * scale.
@@ -104,7 +104,7 @@ export function formatRating(rating: number | null | undefined): string {
 }
 
 /**
- * The band colour for a match rating, from the raw value: 8.0+ teal, 7.0 to
+ * The band colour for a game rating, from the raw value: 8.0+ teal, 7.0 to
  * 7.99 green, 6.0 to 6.99 yellow, under 6.0 red, anything unrated grey.
  */
 export function ratingBandColour(rating: number | null | undefined): string {

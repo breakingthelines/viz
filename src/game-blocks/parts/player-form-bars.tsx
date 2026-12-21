@@ -2,7 +2,7 @@ import { formatRating } from '../../brand/colour';
 import { TABULAR, useBlockLayout, useBlockSkin } from '../skin/index';
 
 /**
- * Match ratings as bars, oldest on the left, with the season average as a
+ * Game ratings as bars, oldest on the left, with the season average as a
  * level line. Bars at or above the line take the subject fill; the rest are
  * quiet. A match with no rating draws a short dashed stub. Used by Form.
  */
