@@ -439,6 +439,19 @@ function PairText({ data }: { data: PlayerSimilarityOrbitDataJson }) {
   );
 }
 
+/**
+ * Below this a player has no close match. sim-3 (scale 2) scores a typical
+ * player's best match near 79 and a spread of 60 to 95 is ordinary, so a best
+ * under 50 sits well outside it: the player is unlike everyone in the pool.
+ */
+export const NO_CLOSE_MATCH_BELOW = 50;
+
+/** True when the closest ranked player in the pool scores under the threshold. */
+export function hasNoCloseMatch(orbit: OrbitData): boolean {
+  const best = orbit.members.find((m) => !m.outsidePool && m.similarity !== undefined);
+  return best !== undefined && best.similarity! < NO_CLOSE_MATCH_BELOW;
+}
+
 /** The single orbit's three closest, no heading: name, then club. */
 function ClosestList({ orbit }: { orbit: OrbitData }) {
   const skin = useBlockSkin();
@@ -497,6 +510,19 @@ function ClosestList({ orbit }: { orbit: OrbitData }) {
           </li>
         ))}
       </ol>
+      {hasNoCloseMatch(orbit) ? (
+        <p
+          data-slot="orbit-block-no-close"
+          style={{
+            margin: '8px 0 0',
+            fontFamily: skin.fontSans,
+            fontSize: 13,
+            color: 'var(--btl-block-ink-3)',
+          }}
+        >
+          No close match in the data
+        </p>
+      ) : null}
     </section>
   );
 }

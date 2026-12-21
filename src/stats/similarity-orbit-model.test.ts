@@ -345,6 +345,35 @@ describe('placeCard', () => {
   });
 });
 
+describe('placeFaceLabel on a narrow card', () => {
+  const base = {
+    clear: 17,
+    cx: 144,
+    cy: 144,
+    height: 16,
+    minX: -12,
+    maxX: 300,
+    minY: -8,
+    maxY: 296,
+  };
+  it('cuts a label too wide for any side to the room beside its face, inside the card', () => {
+    const spot = placeFaceLabel({
+      ...base,
+      x: 79,
+      y: 138,
+      width: 105,
+      avoid: [{ x: 144, y: 144, r: 31 }],
+    });
+    expect(spot.side).toBe('left');
+    expect(spot.width).toBeLessThan(105);
+    expect(spot.left).toBeGreaterThanOrEqual(-12);
+    expect(spot.left + spot.width!).toBeLessThanOrEqual(79 - 17 + 0.5);
+  });
+  it('leaves a label that fits at its own width', () => {
+    expect(placeFaceLabel({ ...base, x: 200, y: 138, width: 60 }).width).toBeUndefined();
+  });
+});
+
 describe('placeFaceLabel', () => {
   // A 448 px field centred at 224, labels 120 x 30, 14 px of reach each side.
   const base = {
@@ -392,8 +421,9 @@ describe('placeFaceLabel', () => {
     const towards = placeFaceLabel({ ...base, x: 60, y: 20, maxY: 60 });
     expect(towards.side).toBe('right');
     const cramped = placeFaceLabel({ ...base, x: 60, y: 224, minX: 0, maxX: 100, maxY: 240 });
-    expect(cramped.side).toBe('left');
-    expect(cramped.left).toBe(0);
+    // Slid inside the bounds, and on the first side that then clears its own face.
+    expect(cramped.side).toBe('above');
+    expect(cramped.left).toBeGreaterThanOrEqual(0);
     expect(cramped.top + base.height).toBeLessThanOrEqual(240);
   });
 

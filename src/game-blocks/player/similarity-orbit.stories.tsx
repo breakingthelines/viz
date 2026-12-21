@@ -22,6 +22,30 @@ interface OrbitArgs {
   look: GameBlockLook;
   width: number;
   density: GameBlockDensity;
+  /** Longest names the labels meet, and the three closest scores (no close match under 50). */
+  longNames?: boolean;
+  scores?: [number, number, number];
+}
+
+const LONG_NAMES = ['Dewsbury-Hall', 'Raúl García', 'Kvaratskhelia'];
+
+/** The single fixture with long names and, optionally, set top-three scores. */
+function withNames(json: GameBlockJson, o: Pick<OrbitArgs, 'longNames' | 'scores'>): GameBlockJson {
+  const out = structuredClone(json) as GameBlockJson & {
+    playerSimilarityOrbit: PlayerSimilarityOrbitDataJson;
+  };
+  // Faces are named by their % only under sim-3.x.
+  if (!o.longNames && !o.scores) return json;
+  const orbit = out.playerSimilarityOrbit.orbits?.[0];
+  if (!orbit) return json;
+  orbit.modelVersion = 'sim-3.0';
+  const scores = o.scores ?? [82, 79, 71];
+  const members = orbit.members ?? [];
+  members.forEach((m, i) => {
+    m.similarityPct = scores[i] ?? 20;
+    if (o.longNames && i < 3 && m.player) m.player.name = LONG_NAMES[i]!;
+  });
+  return out;
 }
 
 /** Faces get a drawn bust, so no story reaches the CDN. */
@@ -55,13 +79,21 @@ function acrossPools(json: GameBlockJson): GameBlockJson {
   return out;
 }
 
-function OrbitExample({ pair, acrossPools: across, look, width, density }: OrbitArgs) {
+function OrbitExample({
+  pair,
+  acrossPools: across,
+  look,
+  width,
+  density,
+  longNames,
+  scores,
+}: OrbitArgs) {
   const c = exampleConfig(
     pair
       ? across
         ? acrossPools(PLAYER_ORBIT_PAIR_EXAMPLE)
         : PLAYER_ORBIT_PAIR_EXAMPLE
-      : PLAYER_EXAMPLES['player-similarity-orbit']
+      : withNames(PLAYER_EXAMPLES['player-similarity-orbit'], { longNames, scores })
   );
   return (
     <Page width={width}>
@@ -115,6 +147,23 @@ export const SingleTile: Story = {
 };
 export const SinglePoster680: Story = { args: { look: 'poster' }, play: frameChecks };
 export const SingleAnnotated680: Story = { args: { look: 'annotated' }, play: frameChecks };
+
+export const LongNames320: Story = {
+  args: { width: 320, longNames: true },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('[data-slot="orbit-block-no-close"]')).toBeNull();
+  },
+};
+export const LongNames390: Story = { args: { width: 390, longNames: true } };
+export const LongNames680: Story = { args: { width: 680, longNames: true } };
+export const NoCloseMatch390: Story = {
+  args: { width: 390, scores: [37, 26, 26] },
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('[data-slot="orbit-block-no-close"]')
+    ).toHaveTextContent('No close match in the data');
+  },
+};
 
 export const Pair680: Story = { args: { pair: true }, play: pairChecks };
 export const Pair390: Story = { args: { pair: true, width: 390 }, play: pairChecks };
