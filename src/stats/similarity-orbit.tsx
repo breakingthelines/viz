@@ -1082,6 +1082,7 @@ function FaceLabels({
       const k = w / size;
       const [lo, hi] = clipBounds(field, -reachX, w + reachX);
       setRoom((prev) => (prev !== null && Math.abs(prev - (hi - lo)) < 0.5 ? prev : hi - lo));
+      const taken: { left: number; top: number; width: number; height: number }[] = [];
       const next = labels.map((l, i) => {
         const el = refs.current[i];
         if (!el) return null;
@@ -1091,7 +1092,7 @@ function FaceLabels({
         const width = el.offsetWidth;
         const height = el.offsetHeight;
         el.style.maxWidth = held;
-        return placeFaceLabel({
+        const spot = placeFaceLabel({
           x: l.x * k,
           y: l.y * k,
           clear: l.r * k + (l.looped ? 10 : 5),
@@ -1107,7 +1108,10 @@ function FaceLabels({
           avoid: avoid
             .filter((c) => Math.hypot(c.x - l.x, c.y - l.y) > 0.01)
             .map((c) => ({ x: c.x * k, y: c.y * k, r: c.r * k })),
+          taken,
         });
+        taken.push({ left: spot.left, top: spot.top, width: spot.width ?? width, height });
+        return spot;
       });
       setSpots((prev) =>
         prev.length === next.length &&

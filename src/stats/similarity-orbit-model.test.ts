@@ -356,9 +356,12 @@ describe('placeFaceLabel on a narrow card', () => {
     minY: -8,
     maxY: 296,
   };
-  it('cuts a label too wide for any side to the room beside its face, inside the card', () => {
+  it('cuts a label only when no side holds the whole name, inside the card', () => {
+    // Above and below are out of bounds, so only the sides beside the face remain.
     const spot = placeFaceLabel({
       ...base,
+      minY: 120,
+      maxY: 160,
       x: 79,
       y: 138,
       width: 105,
@@ -368,6 +371,16 @@ describe('placeFaceLabel on a narrow card', () => {
     expect(spot.width).toBeLessThan(105);
     expect(spot.left).toBeGreaterThanOrEqual(-12);
     expect(spot.left + spot.width!).toBeLessThanOrEqual(79 - 17 + 0.5);
+  });
+  it('shows the whole name above when sliding along the edge clears the centre', () => {
+    const spot = placeFaceLabel({
+      ...base,
+      x: 79,
+      y: 138,
+      width: 105,
+      avoid: [{ x: 144, y: 144, r: 31 }],
+    });
+    expect(spot.width).toBeUndefined();
   });
   it('leaves a label that fits at its own width', () => {
     expect(placeFaceLabel({ ...base, x: 200, y: 138, width: 60 }).width).toBeUndefined();
@@ -460,5 +473,64 @@ describe('orbit card lines with confidence and level', () => {
     d.members[1] = { ...d.members[1]!, confidence: 'high', levelRelation: 'similar' };
     expect(orbitCardLines(d, 0, 'Rogers')).toEqual(['Closest to Rogers', 'A level above']);
     expect(orbitCardLines(d, 1, 'Rogers')).toEqual(['2nd closest to Rogers']);
+  });
+});
+
+describe('placeFaceLabel on a 390 px phone (Who plays like Cherki?)', () => {
+  // A 355 px card: Wirtz above the centre, Dewsbury-Hall left of it, Isco lower right.
+  const centre = { x: 177, y: 177, r: 41 };
+  const faces = {
+    wirtz: { x: 177, y: 102, r: 20 },
+    dews: { x: 100, y: 177, r: 20 },
+    isco: { x: 227, y: 232, r: 20 },
+  };
+  const base = { cx: 177, cy: 177, height: 16, minX: 4, maxX: 351, minY: -8, maxY: 363 };
+  const widths = { wirtz: 85, dews: 125, isco: 70 };
+  const run = (w: typeof widths) => {
+    const taken: { left: number; top: number; width: number; height: number }[] = [];
+    const out: Record<string, ReturnType<typeof placeFaceLabel>> = {};
+    for (const k of ['wirtz', 'dews', 'isco'] as const) {
+      const f = faces[k];
+      const spot = placeFaceLabel({
+        ...base,
+        x: f.x,
+        y: f.y,
+        clear: f.r + 5,
+        width: w[k],
+        avoid: [
+          centre,
+          ...Object.values(faces)
+            .filter((c) => c !== f)
+            .map((c) => ({ ...c, r: c.r + 3 })),
+        ],
+        taken,
+      });
+      taken.push({ left: spot.left, top: spot.top, width: spot.width ?? w[k], height: 16 });
+      out[k] = spot;
+    }
+    return { out, taken };
+  };
+
+  it('puts the whole of Dewsbury-Hall above or below his face, slid clear of the centre', () => {
+    const { out, taken } = run(widths);
+    expect(out.dews!.width).toBeUndefined();
+    expect(['above', 'below']).toContain(out.dews!.side);
+    expect(out.dews!.left).toBeGreaterThanOrEqual(4);
+    // Clear of the centre face and of both other labels.
+    const t = taken[1]!;
+    const nx = Math.max(t.left, Math.min(centre.x, t.left + t.width));
+    const ny = Math.max(t.top, Math.min(centre.y, t.top + t.height));
+    expect(Math.hypot(centre.x - nx, centre.y - ny)).toBeGreaterThanOrEqual(centre.r);
+    expect(out.wirtz!.width).toBeUndefined();
+    expect(out.isco!.width).toBeUndefined();
+    expect(out.isco!.side).toBe('right');
+  });
+
+  it('still cuts the name with an ellipsis when nothing holds it', () => {
+    // 330 px of name fits nowhere in a 347 px card with a centre face across the middle.
+    const { out } = run({ ...widths, dews: 330 });
+    expect(out.dews!.width).toBeDefined();
+    expect(out.dews!.width!).toBeLessThan(330);
+    expect(out.dews!.side).toBe('left');
   });
 });

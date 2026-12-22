@@ -371,6 +371,11 @@ export function placeCard(o: {
 
 /** Narrowest a label is cut to beside its face: a few letters and the %. */
 const MIN_NARROW = 56;
+/** Space kept between two labels, in px. */
+const LABEL_GAP = 2;
+/** A label slid along its face's edge keeps this much of itself against the face, in px. */
+const SLIDE_HOLD = 12;
+const SLIDE_STEP = 2;
 
 export type FaceLabelSide = 'above' | 'below' | 'left' | 'right';
 
@@ -390,8 +395,12 @@ export interface FaceLabelSpot {
  * field sees it). A face mostly above or below the centre takes its label
  * above or below; the rest take it left or right. When that side runs out
  * of room the label tries the other vertical sides, then the side towards
- * the centre. A side that covers another face (`avoid`) does not fit; with
- * no side that fits, the first is kept and moved inside.
+ * the centre. A spot is valid when the label stays inside the bounds,
+ * covers no face (`avoid`) and overlaps no placed label (`taken`). The whole
+ * name is tried everywhere first: every side straight against its face, then
+ * slid along it. Only when none is valid is the name cut with an ellipsis, on
+ * the side that keeps the most of it; with no room even for that, the first
+ * side is kept and moved inside.
  */
 export function placeFaceLabel(o: {
   /** The face's centre. */
@@ -411,6 +420,8 @@ export function placeFaceLabel(o: {
   maxY: number;
   /** Other faces and the centre, as circles the label must not cover. */
   avoid?: readonly { x: number; y: number; r: number }[];
+  /** Labels already placed (their boxes): this one overlaps none. */
+  taken?: readonly { left: number; top: number; width: number; height: number }[];
 }): FaceLabelSpot {
   const dx = o.x - o.cx;
   const dy = o.y - o.cy;
@@ -444,43 +455,71 @@ export function placeFaceLabel(o: {
     const ny = Math.max(b.top, Math.min(c.y, b.top + o.height));
     return Math.hypot(c.x - nx, c.y - ny) < c.r;
   };
+  const taken = o.taken ?? [];
+  const clashes = (b: FaceLabelSpot, w: number) =>
+    taken.some(
+      (t) =>
+        b.left < t.left + t.width + LABEL_GAP &&
+        t.left < b.left + w + LABEL_GAP &&
+        b.top < t.top + t.height + LABEL_GAP &&
+        t.top < b.top + o.height + LABEL_GAP
+    );
+  const inside = (b: FaceLabelSpot, w = o.width) =>
+    b.left >= o.minX && b.left + w <= o.maxX && b.top >= o.minY && b.top + o.height <= o.maxY;
   const fits = (b: FaceLabelSpot) =>
-    b.left >= o.minX &&
-    b.left + o.width <= o.maxX &&
-    b.top >= o.minY &&
-    b.top + o.height <= o.maxY &&
-    !(o.avoid ?? []).some((c) => covers(b, c));
+    inside(b) && !(o.avoid ?? []).some((c) => covers(b, c)) && !clashes(b, o.width);
+  // 1. The whole name on a side, straight against its face.
   for (const side of order) {
     const b = box(side);
     if (fits(b)) return b;
   }
-  // No side fits whole: slide each inside the bounds and keep the first that
-  // then clears every face, its own included.
+  // 2. Slid inside the bounds: the first side that then clears every face,
+  // its own included.
   const clamp = (b: FaceLabelSpot): FaceLabelSpot => ({
     side: b.side,
     left: Math.max(o.minX, Math.min(o.maxX - o.width, b.left)),
     top: Math.max(o.minY, Math.min(o.maxY - o.height, b.top)),
   });
-  // Too wide for either side of its face: the first side with room for at
-  // least `MIN_NARROW` px takes the label cut to what is left.
-  const narrow = (side: FaceLabelSide): FaceLabelSpot | null => {
-    if (side !== 'left' && side !== 'right') return null;
-    const room = side === 'left' ? o.x - o.clear - o.minX : o.maxX - (o.x + o.clear);
-    if (room < MIN_NARROW || room >= o.width) return null;
-    const left = side === 'left' ? o.x - o.clear - room : o.x + o.clear;
-    const b: FaceLabelSpot = { side, left, top: o.y - o.height / 2, width: room };
-    return (o.avoid ?? []).some((c) => covers(b, c, room)) ? null : b;
-  };
   const own = { x: o.x, y: o.y, r: o.clear - 1 };
   const circles = [own, ...(o.avoid ?? [])];
+  const free = (b: FaceLabelSpot, w = o.width) =>
+    !circles.some((c) => covers(b, c, w)) && !clashes(b, w);
   for (const side of order) {
     const b = clamp(box(side));
-    if (!circles.some((c) => covers(b, c))) return b;
+    if (free(b)) return b;
   }
+  // 3. Slid along the edge of its face, the nearest spot to straight first,
+  // keeping a few px of the label against the face.
   for (const side of order) {
-    const b = narrow(side);
-    if (b) return b;
+    const start = box(side);
+    const vertical = side === 'above' || side === 'below';
+    const span = vertical ? o.width : o.height;
+    const lo = Math.max(vertical ? o.minX : o.minY, (vertical ? o.x : o.y) - span + SLIDE_HOLD);
+    const hi = Math.min((vertical ? o.maxX : o.maxY) - span, (vertical ? o.x : o.y) - SLIDE_HOLD);
+    const from = vertical ? start.left : start.top;
+    const tries: number[] = [];
+    for (let v = lo; v <= hi; v += SLIDE_STEP) tries.push(v);
+    tries.sort((p, q) => Math.abs(p - from) - Math.abs(q - from));
+    for (const v of tries) {
+      const b: FaceLabelSpot = vertical ? { ...start, left: v } : { ...start, top: v };
+      if (inside(b) && free(b)) return b;
+    }
   }
+  // 4. No side holds the whole name: cut it, on the side that keeps the most.
+  // The room beside the face is all there is; `MIN_NARROW` px is the least
+  // worth showing.
+  let best: FaceLabelSpot | null = null;
+  for (const side of order) {
+    if (side !== 'left' && side !== 'right') continue;
+    const room = side === 'left' ? o.x - o.clear - o.minX : o.maxX - (o.x + o.clear);
+    if (room < MIN_NARROW || room >= o.width) continue;
+    if (best && room <= (best.width ?? 0)) continue;
+    const left = side === 'left' ? o.x - o.clear - room : o.x + o.clear;
+    const b: FaceLabelSpot = { side, left, top: o.y - o.height / 2, width: room };
+    if ((o.avoid ?? []).some((c) => covers(b, c, room)) || clashes(b, room)) continue;
+    best = b;
+  }
+  if (best) return best;
   return clamp(box(order[0]!));
 }
 
